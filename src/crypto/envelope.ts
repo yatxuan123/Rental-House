@@ -59,6 +59,11 @@ export function parseEnvelope(raw: unknown): Envelope {
   if (kdf.salt.length !== 22) throw new Error('格式无效：长度不符')
   if (raw.nonce.length !== 16) throw new Error('格式无效：长度不符')
   if (raw.ciphertext.length <= 22) throw new Error('格式无效：密文过短')
+  // 约定为无填充 Base64URL；atob 还接受 = + /，不先拦住就会解码出不同字节
+  const BASE64URL = /^[A-Za-z0-9_-]+$/
+  if (!BASE64URL.test(kdf.salt) || !BASE64URL.test(raw.nonce) || !BASE64URL.test(raw.ciphertext)) {
+    throw new Error('格式无效：Base64URL 编码错误')
+  }
 
   let salt: Uint8Array
   let nonce: Uint8Array

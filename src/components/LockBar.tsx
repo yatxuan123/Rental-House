@@ -9,6 +9,7 @@ export function LockBar() {
   const [tokenOpen, setTokenOpen] = useState(false)
   const [draftToken, setDraftToken] = useState(token)
   const [confirmLockOpen, setConfirmLockOpen] = useState(false)
+  const [confirmReloadOpen, setConfirmReloadOpen] = useState(false)
   const [error, setError] = useState('')
 
   const unlocked = lock.data !== null
@@ -18,6 +19,7 @@ export function LockBar() {
     if (!unlocked) {
       setTokenOpen(false)
       setConfirmLockOpen(false)
+      setConfirmReloadOpen(false)
       setDraftToken('')
       setPassphrase('')
     }
@@ -49,7 +51,7 @@ export function LockBar() {
         {lock.phase === 'demo' && '模拟数据 · 输入解锁口令后可查看真实房源'}
         {lock.phase === 'unlocking' && '正在读取并解密…'}
         {lock.phase === 'unlocked' && (lock.message || `已解锁 v${lock.data?.version ?? 0}`)}
-        {lock.phase === 'offline' && '离线草稿，未核对远端'}
+        {lock.phase === 'offline' && (lock.message || '离线草稿，未核对远端')}
         {lock.phase === 'conflict' && lock.message}
         {lock.phase === 'locked-error' && lock.message}
       </span>
@@ -65,21 +67,34 @@ export function LockBar() {
             aria-label="解锁口令"
             onChange={(event) => setPassphrase(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') void submit()
+              if (event.key === 'Enter' && lock.phase !== 'unlocking') void submit()
             }}
           />
-          <button
-            type="button"
-            className="button primary compact-button"
-            disabled={!canUnlock || lock.phase === 'unlocking'}
-            onClick={() => void submit()}
-          >
-            解锁
-          </button>
+          {lock.phase === 'unlocking' ? (
+            <button type="button" className="button ghost compact-button" onClick={lockNow}>
+              取消
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button primary compact-button"
+              disabled={!canUnlock}
+              onClick={() => void submit()}
+            >
+              解锁
+            </button>
+          )}
         </span>
       ) : (
         <span className="sync-actions">
-          <button type="button" className="text-button" onClick={() => void reload()}>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              if (lock.dirty || lock.phase === 'conflict') setConfirmReloadOpen(true)
+              else void reload()
+            }}
+          >
             读取最新
           </button>
           <button
@@ -96,9 +111,15 @@ export function LockBar() {
           <button
             type="button"
             className="text-button strong"
-            disabled={!token.trim() || lock.phase === 'unlocking'}
+            disabled={!token.trim() || lock.phase === 'unlocking' || lock.phase === 'conflict'}
             onClick={() => void save()}
-            title={token.trim() ? undefined : '需要先配置 GitHub Token'}
+            title={
+              lock.phase === 'conflict'
+                ? '存在版本冲突，请先读取最新或确认放弃草稿'
+                : token.trim()
+                  ? undefined
+                  : '需要先配置 GitHub Token'
+            }
           >
             保存到 GitHub
           </button>
@@ -129,6 +150,19 @@ export function LockBar() {
           onConfirm={() => {
             setConfirmLockOpen(false)
             lockNow()
+          }}
+        />
+      )}
+
+      {confirmReloadOpen && (
+        <ConfirmDialog
+          title="放弃本地草稿并读取最新？"
+          message="远端数据可能已被其他设备更新。继续会清掉本机的加密草稿，并载入远端的最新版本。"
+          confirmLabel="放弃草稿并读取"
+          onCancel={() => setConfirmReloadOpen(false)}
+          onConfirm={() => {
+            setConfirmReloadOpen(false)
+            void reload()
           }}
         />
       )}

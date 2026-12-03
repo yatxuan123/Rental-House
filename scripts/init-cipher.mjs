@@ -13,7 +13,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const args = { input: '', output: '', passphrase: '', random: false }
+  const args = { input: '', output: '', passphrase: '', passphraseFromFile: false, random: false }
   const seen = new Set()
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index]
@@ -25,7 +25,10 @@ function parseArgs(argv) {
       index += 1
       if (flag === '--in') args.input = value
       if (flag === '--out') args.output = value
-      if (flag === '--passphrase-file') args.passphrase = readFileSync(value, 'utf8').trim()
+      if (flag === '--passphrase-file') {
+        args.passphrase = readFileSync(value, 'utf8').trim()
+        args.passphraseFromFile = true
+      }
       continue
     }
     if (flag === '--random') {
@@ -117,6 +120,10 @@ export async function main(argv = process.argv.slice(2)) {
 
   let passphrase = args.passphrase
   let generated = ''
+  if (args.passphraseFromFile && !passphrase) {
+    // 显式给了口令文件却读不出内容，不能悄悄改成随机口令
+    return fail('口令文件归一后为空，请写入有效口令')
+  }
   if (!passphrase && args.random) {
     generated = randomPassphrase()
     passphrase = generated

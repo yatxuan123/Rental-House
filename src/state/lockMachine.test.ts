@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RentalData } from '../types'
-import { createLockState, reduceLock } from './lockMachine'
+import { applySaveResult, createLockState, reduceLock } from './lockMachine'
 
 function data(version = 1): RentalData {
   return {
@@ -110,5 +110,27 @@ describe('锁定状态机', () => {
     expect(saved.dirty).toBe(false)
     expect(saved.sourceSha).toBe('b')
     expect(saved.phase).toBe('unlocked')
+  })
+})
+
+describe('applySaveResult', () => {
+  it('保存期间没有新编辑：进入干净已保存态', () => {
+    const edited = reduceLock(unlockedState(), { type: 'EDIT', data: data(2) })
+    const saved = applySaveResult(edited, data(2), 'sha-2', false)
+    expect(saved.phase).toBe('unlocked')
+    expect(saved.dirty).toBe(false)
+    expect(saved.sourceSha).toBe('sha-2')
+    expect(saved.message).toContain('已保存')
+  })
+
+  it('保存期间又有编辑：保留新编辑，只更新基线与版本', () => {
+    const newer = { ...data(3), updatedAt: '2026-12-04' }
+    const edited = reduceLock(unlockedState(), { type: 'EDIT', data: newer })
+    const saved = applySaveResult(edited, data(2), 'sha-2', true)
+    expect(saved.data?.updatedAt).toBe('2026-12-04')
+    expect(saved.data?.version).toBe(2)
+    expect(saved.sourceSha).toBe('sha-2')
+    expect(saved.dirty).toBe(true)
+    expect(saved.message).toContain('还有未保存的修改')
   })
 })

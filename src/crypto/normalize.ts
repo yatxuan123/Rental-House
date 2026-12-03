@@ -1,6 +1,6 @@
 export const MIN_PASSPHRASE_UNITS = 32
 
-const ZERO_WIDTH = /[​-‍⁠﻿]/g
+const ZERO_WIDTH = /[​-‏‪-‮⁠-⁤⁦-⁩﻿]/g
 // \s 不覆盖 U+0085 等 Unicode 空白，用 White_Space 属性保证“所有空白”与描述一致
 const WHITESPACE = /[\p{White_Space}]+/gu
 

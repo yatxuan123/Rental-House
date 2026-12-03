@@ -119,6 +119,24 @@ describe('loadEncryptedRemote', () => {
       RemoteUnavailableError,
     )
   })
+
+  it('限流 403 与 429 归为 RemoteUnavailableError，普通 403 仍是鉴权错误', async () => {
+    const rateLimited = (async () =>
+      new Response('', { status: 403, headers: { 'x-ratelimit-remaining': '0' } })) as unknown as typeof fetch
+    await expect(
+      loadEncryptedRemote('abc', { remoteUrl, fetchImpl: rateLimited }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+
+    const tooMany = (async () => new Response('', { status: 429 })) as unknown as typeof fetch
+    await expect(
+      loadEncryptedRemote('abc', { remoteUrl, fetchImpl: tooMany }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+
+    const forbidden = (async () => new Response('', { status: 403 })) as unknown as typeof fetch
+    await expect(loadEncryptedRemote('abc', { remoteUrl, fetchImpl: forbidden })).rejects.not.toBeInstanceOf(
+      RemoteUnavailableError,
+    )
+  })
 })
 
 describe('saveEncryptedRemote', () => {
@@ -140,6 +158,18 @@ describe('saveEncryptedRemote', () => {
         fetchImpl,
         expectedSha: 'sha-local',
       }),
+    ).rejects.toBeInstanceOf(RemoteConflictError)
+    expect(putCount).toBe(0)
+  })
+
+  it('远端缺少 sha 时拒绝保存，不发 PUT', async () => {
+    let putCount = 0
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') putCount += 1
+      return new Response(JSON.stringify({ content: 'e30=' }), { status: 200 })
+    }) as unknown as typeof fetch
+    await expect(
+      saveEncryptedRemote('abc', data(6), 'token', { remoteUrl, fetchImpl, expectedSha: '' }),
     ).rejects.toBeInstanceOf(RemoteConflictError)
     expect(putCount).toBe(0)
   })

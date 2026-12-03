@@ -94,3 +94,22 @@ export function reduceLock(state: LockState, event: LockEvent): LockState {
       return state
   }
 }
+
+// 保存请求在途时用户可能继续编辑；成功回执不能把新编辑覆盖回已保存的旧快照
+export function applySaveResult(
+  state: LockState,
+  saved: RentalData,
+  sha: string,
+  hasNewerEdits: boolean,
+): LockState {
+  if (!hasNewerEdits) return reduceLock(state, { type: 'SAVED', data: saved, sha })
+  if (!state.data) return state
+  return {
+    ...state,
+    phase: 'unlocked',
+    data: { ...state.data, version: saved.version },
+    sourceSha: sha,
+    dirty: true,
+    message: `已保存 v${saved.version}，当前还有未保存的修改`,
+  }
+}

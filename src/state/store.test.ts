@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RentalData } from '../types'
 import { loadDemoSnapshot } from '../lib/demo'
-import { buildSavePayload, shouldUseDraft } from '../lib/drafts'
+import { buildSavePayload } from '../lib/drafts'
 
 function data(version: number): RentalData {
   return {
@@ -35,16 +35,5 @@ describe('buildSavePayload', () => {
     expect(payload.sourceSha).toBe('sha-9')
     expect(payload.sourceVersion).toBe(7)
     expect(payload.data.version).toBe(7)
-  })
-})
-
-describe('shouldUseDraft', () => {
-  it('草稿版本不早于远端时采用', () => {
-    expect(shouldUseDraft({ sourceVersion: 5 } as never, 5)).toBe(true)
-    expect(shouldUseDraft({ sourceVersion: 6 } as never, 5)).toBe(true)
-  })
-
-  it('远端更新时弃用草稿', () => {
-    expect(shouldUseDraft({ sourceVersion: 4 } as never, 5)).toBe(false)
   })
 })

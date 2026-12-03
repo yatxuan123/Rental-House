@@ -18,6 +18,12 @@ describe('normalizePassphrase', () => {
     expect(() => normalizePassphrase('​‌')).toThrow('口令不能为空')
   })
 
+  it('方向标记等不可见格式字符也视为空', () => {
+    expect(() => normalizePassphrase('‎‏')).toThrow('口令不能为空')
+    expect(() => normalizePassphrase('‪‮')).toThrow('口令不能为空')
+    expect(() => normalizePassphrase('⁦⁩')).toThrow('口令不能为空')
+  })
+
   it('超过 32 个字符不截断', () => {
     expect(normalizePassphrase('x'.repeat(40))).toBe('x'.repeat(40))
   })

@@ -75,6 +75,20 @@ describe('envelope', () => {
     await expect(seal('abc', huge, AAD_DATA, fast)).rejects.toThrow('数据过大')
   })
 
+  it('拒绝带填充或标准 Base64 字符的信封字段', () => {
+    const base = {
+      formatVersion: 1,
+      kdf: { name: 'PBKDF2-SHA-256', iterations: fast, salt: 'A'.repeat(22) },
+      nonce: 'A'.repeat(16),
+      ciphertext: 'A'.repeat(40),
+    }
+    expect(() => parseEnvelope({ ...base, kdf: { ...base.kdf, salt: 'A'.repeat(21) + '=' } })).toThrow(
+      'Base64URL',
+    )
+    expect(() => parseEnvelope({ ...base, nonce: 'A'.repeat(15) + '+' })).toThrow('Base64URL')
+    expect(() => parseEnvelope({ ...base, ciphertext: 'A'.repeat(39) + '/' })).toThrow('Base64URL')
+  })
+
   it('正常规模的房源数据可以往返', async () => {
     const payload = { listings: Array.from({ length: 200 }, (_, i) => ({ id: `l${i}`, note: '示例' })) }
     const env = await seal('abc', payload, AAD_DATA, fast)

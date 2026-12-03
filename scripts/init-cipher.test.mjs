@@ -104,4 +104,19 @@ describe('init-cipher', () => {
     expect(code).toBe(1)
     expect(() => readFileSync(out, 'utf8')).toThrow()
   })
+
+  it('口令文件归一后为空时拒绝，不进入交互也不生成随机口令', () => {
+    const dir = workdir()
+    const input = join(dir, 'in.json')
+    const out = join(dir, 'out.json')
+    writeFileSync(input, JSON.stringify(sample()))
+    let code = 0
+    try {
+      runWithPassFile(input, out, ' \t\n　 ', dir)
+    } catch (error) {
+      code = error.status
+    }
+    expect(code).toBe(1)
+    expect(() => readFileSync(out, 'utf8')).toThrow()
+  })
 })

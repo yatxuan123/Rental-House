@@ -45,6 +45,9 @@ export async function loadEncryptedRemote(
     throw new RemoteUnavailableError('无法连接 GitHub，请检查网络')
   }
   if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有加密数据文件')
+  if (response.status === 429 || isRateLimited(response)) {
+    throw new RemoteUnavailableError('GitHub 请求被限流，请稍后再试')
+  }
   if (response.status >= 500) throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${response.status}）`)
   assertOk(response, '读取')
   const payload: unknown = await response.json()
@@ -75,6 +78,7 @@ export async function saveEncryptedRemote(
   assertOk(current, '读取')
   const currentPayload: unknown = await current.json()
   const remoteSha = readSha(currentPayload)
+  if (!remoteSha) throw new RemoteConflictError('远端文件缺少 sha，无法确认基线，请重新读取')
   if (remoteSha !== expectedSha) {
     throw new RemoteConflictError('远端数据已被更新，请先读取最新版本')
   }
@@ -105,6 +109,11 @@ function assertOk(response: Response, action: string): void {
   if (response.status === 401) throw new RemoteAuthError('GitHub Token 无效')
   if (response.status === 403) throw new RemoteAuthError('GitHub 拒绝了请求，请检查 Token 权限')
   if (!response.ok) throw new Error(`GitHub ${action}失败（HTTP ${response.status}）`)
+}
+
+// GitHub 限流用 403 + 余量为 0 表示，不能当成 Token 无权限而拒绝离线草稿
+function isRateLimited(response: Response): boolean {
+  return response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0'
 }
 
 function githubRequest(remoteUrl: string, fetchImpl: FetchImpl, token: string): Promise<Response> {

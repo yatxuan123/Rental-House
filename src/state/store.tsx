@@ -8,8 +8,8 @@ import {
   loadEncryptedRemote,
   saveEncryptedRemote,
 } from '../lib/sync'
-import { buildSavePayload, clearDraft, loadDraft, saveDraft, shouldUseDraft } from '../lib/drafts'
-import { createLockState, reduceLock } from './lockMachine'
+import { buildSavePayload, clearDraft, loadDraft, saveDraft } from '../lib/drafts'
+import { createLockState, applySaveResult, reduceLock } from './lockMachine'
 import type { LockState } from './lockMachine'
 
 export interface StoreValue {
@@ -48,10 +48,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const sessionRef = useRef(0)
   const attemptRef = useRef(0)
   const tokenRef = useRef('')
+  const editRevisionRef = useRef(0)
+  // 草稿写入串行执行，避免旧的异步写入后完成、覆盖新草稿
+  const draftQueueRef = useRef<Promise<void>>(Promise.resolve())
   const lockRef = useRef(lock)
   lockRef.current = lock
   tokenRef.current = token
   const canUnlock = useMemo(() => isSecureEnough(), [])
+
+  const enqueueDraft = useCallback((task: () => Promise<void> | void) => {
+    draftQueueRef.current = draftQueueRef.current.then(task).catch(() => {
+      setLock((state) => ({ ...state, message: '草稿未落盘，关闭页面前请先保存到 GitHub' }))
+    })
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -85,17 +94,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSessionId(sessionRef.current)
       let data = remote.data
       let restoredDraft = false
+      let draftConflict: { data: RentalData; sha: string } | null = null
       try {
         const draft = await loadDraft(passphrase)
-        if (draft && shouldUseDraft(draft, remote.data.version) && draft.sourceSha === remote.sha) {
-          data = draft.data
-          restoredDraft = true
+        if (draft) {
+          if (draft.sourceSha === remote.sha) {
+            data = draft.data
+            restoredDraft = true
+          } else {
+            // 基线不同说明草稿基于旧版本；不能静默丢弃或直接覆盖远端
+            draftConflict = { data: draft.data, sha: draft.sourceSha }
+          }
         }
       } catch {
         // 草稿不可读时继续使用远端数据
       }
       if (attemptRef.current !== attempt) return
-      setLock((current) => reduceLock(current, { type: 'UNLOCK_OK', data, sha: remote.sha, requestSeq }))
+      setLock((current) => {
+        const unlocked = reduceLock(current, { type: 'UNLOCK_OK', data, sha: remote.sha, requestSeq })
+        if (draftConflict) {
+          if (unlocked.phase !== 'unlocked') return current
+          return {
+            ...unlocked,
+            phase: 'conflict',
+            data: draftConflict.data,
+            sourceSha: draftConflict.sha,
+            dirty: true,
+            message: '本地草稿基于旧版本，远端已更新；确认放弃草稿前不会覆盖远端',
+          }
+        }
+        return unlocked
+      })
       if (restoredDraft) {
         setLock((current) => ({
           ...current,
@@ -153,20 +182,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next = { ...mutate(current.data), updatedAt: new Date().toISOString().slice(0, 10) }
       const nextState = reduceLock(current, { type: 'EDIT', data: next })
       if (nextState === current) return current
+      editRevisionRef.current += 1
       if (passphraseRef.current) {
-        saveDraft(passphraseRef.current, buildSavePayload(next, current.sourceSha)).catch(() => {
-          setLock((state) => ({ ...state, message: '草稿未落盘，关闭页面前请先保存到 GitHub' }))
-        })
+        const passphrase = passphraseRef.current
+        const sourceSha = current.sourceSha
+        enqueueDraft(() => saveDraft(passphrase, buildSavePayload(next, sourceSha)))
       }
       return nextState
     })
-  }, [])
+  }, [enqueueDraft])
 
   const save = useCallback(async (): Promise<boolean> => {
     const state = lockRef.current
     const session = sessionRef.current
     const passphrase = passphraseRef.current
+    const revision = editRevisionRef.current
     if (!state.data || !passphrase) return false
+    if (state.phase === 'conflict') {
+      setLock((current) => ({ ...current, message: '存在版本冲突，请先读取最新或确认放弃草稿' }))
+      return false
+    }
     if (!tokenRef.current.trim()) {
       setLock((current) => ({ ...current, message: '请先配置 GitHub Token 再保存' }))
       return false
@@ -178,8 +213,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // 保存期间如果已经锁定或换了会话，结果不能写回页面
       if (session !== sessionRef.current) return false
       const saved = { ...state.data, version: result.version }
-      setLock((current) => reduceLock(current, { type: 'SAVED', data: saved, sha: result.sha }))
-      clearDraft()
+      const hasNewerEdits = editRevisionRef.current !== revision
+      setLock((current) => applySaveResult(current, saved, result.sha, hasNewerEdits))
+      // 只有把本次快照完整保存后才清草稿；保存期间的新编辑保留给下次恢复
+      if (!hasNewerEdits) enqueueDraft(() => clearDraft())
       return true
     } catch (error) {
       if (session !== sessionRef.current) return false
@@ -199,22 +236,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     const passphrase = passphraseRef.current
     if (!passphrase) return
+    const session = sessionRef.current
     const requestSeq = lockRef.current.requestSeq + 1
     setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
       const remote = await loadEncryptedRemote(passphrase)
+      // 期间锁定或开了新会话时，旧结果与清草稿都不能再执行
+      if (session !== sessionRef.current) return
       setLock((current) =>
         reduceLock(current, { type: 'UNLOCK_OK', data: remote.data, sha: remote.sha, requestSeq }),
       )
-      clearDraft()
+      enqueueDraft(() => clearDraft())
     } catch (error) {
+      // 旧会话的失败不能清掉新会话刚装入的口令与 Token
+      if (session !== sessionRef.current) return
       const message = error instanceof Error ? error.message : '读取失败'
       passphraseRef.current = ''
+      tokenRef.current = ''
+      setTokenState('')
       sessionRef.current += 1
       setSessionId(sessionRef.current)
       setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
     }
-  }, [])
+  }, [enqueueDraft])
 
   const setToken = useCallback((next: string) => {
     tokenRef.current = next
