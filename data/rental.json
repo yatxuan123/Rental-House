@@ -1,0 +1,541 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03",
+  "meta": {
+    "target": "福保地铁站（深圳地铁3号线西南端终点站）",
+    "budgetMax": 3000,
+    "occupants": "2–3 人整租",
+    "commuteLimitMinutes": 55,
+    "commuteNote": "通勤时间按 3 号线站序估算，含步行与换乘，尚未实地实测；以工作日早高峰高德『公交地铁』门到门结果为准。"
+  },
+  "requirements": [
+    {
+      "id": "p0-whole-flat",
+      "priority": "P0",
+      "name": "整租两室一厅",
+      "standard": "两室一厅整套，非隔断、非 N+1",
+      "verify": "看房产证户型图，确认不是隔断房",
+      "note": ""
+    },
+    {
+      "id": "p0-budget",
+      "priority": "P0",
+      "name": "月租不超过 3000 元",
+      "standard": "月租 ≤3000 元，物业费另计",
+      "verify": "问清物业费、垃圾费、网费由谁承担",
+      "note": ""
+    },
+    {
+      "id": "p0-no-handshake",
+      "priority": "P0",
+      "name": "非握手楼、非滴水巷",
+      "standard": "楼间距 ≥10 米，巷子无积水、无空调滴水",
+      "verify": "白天看楼间距与巷子，晚上再看一次",
+      "note": ""
+    },
+    {
+      "id": "p0-gas",
+      "priority": "P0",
+      "name": "可明火做饭",
+      "standard": "管道天然气或可开户瓶装液化气",
+      "verify": "看燃气表和灶具；公寓、电磁炉直接排除",
+      "note": "平台『燃气灶』标签不等于已通气，需电话确认"
+    },
+    {
+      "id": "p0-squat-toilet",
+      "priority": "P0",
+      "name": "蹲厕",
+      "standard": "蹲便器，非马桶",
+      "verify": "要卫生间实拍照片；现场看存水弯与排水坡度",
+      "note": "平台无此筛选项，所有房源默认待确认"
+    },
+    {
+      "id": "p0-bathroom-size",
+      "priority": "P0",
+      "name": "卫生间不小于 3㎡",
+      "standard": "蹲位不顶墙，可转身",
+      "verify": "现场量；看排风扇、热水器位置、水压",
+      "note": ""
+    },
+    {
+      "id": "p0-balcony-separate",
+      "priority": "P0",
+      "name": "大阳台且与厨房不相邻",
+      "standard": "阳台 ≥4㎡，与厨房不同侧或不直通",
+      "verify": "看主阳台在客厅还是厨房一侧，厨房门是否直通阳台",
+      "note": ""
+    },
+    {
+      "id": "p0-daylight",
+      "priority": "P0",
+      "name": "房间采光好",
+      "standard": "主卧和客厅都有外窗、无遮挡",
+      "verify": "上午 10 点到下午 3 点看一次，阴天再看一次",
+      "note": ""
+    },
+    {
+      "id": "p0-commute",
+      "priority": "P0",
+      "name": "到福保门到门 ≤55 分钟",
+      "standard": "工作日早高峰实测，含步行、等车、换乘",
+      "verify": "高德『公交地铁』，起点填具体楼栋，终点填公司",
+      "note": "当前全部为站序估算值，未实测"
+    },
+    {
+      "id": "p1-floor",
+      "priority": "P1",
+      "name": "2 楼或电梯房",
+      "standard": "2 楼步梯，或有电梯",
+      "verify": "确认电梯数量、梯户比、停电备用",
+      "note": ""
+    },
+    {
+      "id": "p1-area",
+      "priority": "P1",
+      "name": "客厅与房间面积偏大",
+      "standard": "客厅 ≥15㎡，主卧 ≥12㎡，次卧 ≥8㎡",
+      "verify": "现场量；对照户型图",
+      "note": ""
+    },
+    {
+      "id": "p1-utilities",
+      "priority": "P1",
+      "name": "民水民电",
+      "standard": "电费约 0.6–0.7 元/度",
+      "verify": "看电表类型；商电 1–1.5 元/度需重新算总成本",
+      "note": ""
+    },
+    {
+      "id": "p1-metro-walk",
+      "priority": "P1",
+      "name": "步行到地铁 ≤10 分钟",
+      "standard": "约 800 米以内",
+      "verify": "用地图走一遍，不要只看直线距离",
+      "note": ""
+    },
+    {
+      "id": "p1-appliances",
+      "priority": "P1",
+      "name": "家电齐全可用",
+      "standard": "空调、热水器、洗衣机、冰箱、燃气灶",
+      "verify": "逐个开机试",
+      "note": ""
+    },
+    {
+      "id": "p1-quiet",
+      "priority": "P1",
+      "name": "安静",
+      "standard": "不临街、不临高架、无施工",
+      "verify": "白天和晚上各去一次",
+      "note": ""
+    },
+    {
+      "id": "p2-decoration",
+      "priority": "P2",
+      "name": "装修干净",
+      "standard": "无霉斑、墙皮不脱落",
+      "verify": "雨天再看一次漏水",
+      "note": ""
+    },
+    {
+      "id": "p2-furniture",
+      "priority": "P2",
+      "name": "家具可调整",
+      "standard": "可换或可搬走不需要的家具",
+      "verify": "签约前写进合同",
+      "note": ""
+    },
+    {
+      "id": "p3-landlord",
+      "priority": "P3",
+      "name": "房东身份与产权",
+      "standard": "房产证原件、身份证、非二房东",
+      "verify": "签约时核对原件并留存复印件",
+      "note": ""
+    },
+    {
+      "id": "p3-contract",
+      "priority": "P3",
+      "name": "押付与租期条款",
+      "standard": "押付方式、租期、涨租、提前解约、押金退还",
+      "verify": "逐条写进合同",
+      "note": ""
+    },
+    {
+      "id": "p3-gas-account",
+      "priority": "P3",
+      "name": "燃气开户与安全",
+      "standard": "可开户、有报警器、热水器不在浴室内",
+      "verify": "确认开户费与管线",
+      "note": ""
+    },
+    {
+      "id": "p3-safety",
+      "priority": "P3",
+      "name": "漏水、反水、虫害、隔音",
+      "standard": "无渗漏、下水通畅、无虫害",
+      "verify": "雨天和晚上各看一次",
+      "note": ""
+    },
+    {
+      "id": "p3-registration",
+      "priority": "P3",
+      "name": "居住证、备案与发票",
+      "standard": "可办居住证或租赁备案，可开发票",
+      "verify": "问房东是否配合",
+      "note": ""
+    },
+    {
+      "id": "p3-repair",
+      "priority": "P3",
+      "name": "家电维修责任",
+      "standard": "自然损坏由房东负责",
+      "verify": "写进合同",
+      "note": ""
+    }
+  ],
+  "listings": [
+    {
+      "id": "listing-001",
+      "title": "卓越城市中心花园 2室1厅",
+      "community": "卓越城市中心花园",
+      "district": "龙岗区",
+      "area": "横岗",
+      "rent": 2900,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 52,
+      "floor": "高层",
+      "totalFloors": 11,
+      "hasElevator": true,
+      "facing": "南北",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "恒心路2号",
+        "nearestStation": "四联",
+        "metroLines": ["14号线"],
+        "walkToStationMeters": 196,
+        "transfer": "14号线 3 站到布吉，换 3 号线 16 站",
+        "stationsToFubao": 19,
+        "commuteEstimateMinutes": 63,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/1_52774968_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-balcony-separate", "status": "unknown" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "mismatch" },
+        { "requirementId": "p1-metro-walk", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "52㎡ 两房偏小；独立阳台、南北通透；押二付一。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-002",
+      "title": "怡和苑 2室2厅",
+      "community": "怡和苑",
+      "district": "龙岗区",
+      "area": "横岗",
+      "rent": 2080,
+      "layout": "2室2厅1卫",
+      "sizeSqm": 68,
+      "floor": "中层",
+      "totalFloors": 10,
+      "hasElevator": true,
+      "facing": "南",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "坳二路36-1号",
+        "nearestStation": "坳背",
+        "metroLines": ["14号线"],
+        "walkToStationMeters": 261,
+        "transfer": "14号线 4 站到布吉，换 3 号线 16 站",
+        "stationsToFubao": 20,
+        "commuteEstimateMinutes": 66,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/3_246535203_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-balcony-separate", "status": "unknown" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "match" },
+        { "requirementId": "p1-metro-walk", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "68㎡ 两房两厅，面积在候选里最好；南北向标注为南，需现场确认；押一付一。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-003",
+      "title": "怡和苑 2室1厅",
+      "community": "怡和苑",
+      "district": "龙岗区",
+      "area": "横岗",
+      "rent": 2000,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 61,
+      "floor": "中层",
+      "totalFloors": 12,
+      "hasElevator": true,
+      "facing": "南北",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "坳二路36-1号",
+        "nearestStation": "坳背",
+        "metroLines": ["14号线"],
+        "walkToStationMeters": 261,
+        "transfer": "14号线 4 站到布吉，换 3 号线 16 站",
+        "stationsToFubao": 20,
+        "commuteEstimateMinutes": 66,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/3_246620195_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-balcony-separate", "status": "unknown" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-metro-walk", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "61㎡；南北向；平台标注燃气灶、可做饭；押一付一。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-004",
+      "title": "南晶小区 2室1厅",
+      "community": "南晶小区",
+      "district": "龙岗区",
+      "area": "布吉",
+      "rent": 2000,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 68,
+      "floor": "中层",
+      "totalFloors": 22,
+      "hasElevator": true,
+      "facing": "南",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "南新路10号",
+        "nearestStation": "布吉",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 16,
+        "commuteEstimateMinutes": 52,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/1_52779653_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "单价最低的大两房；3 号线直达福保；页面未标地铁步行距离，南新路位置需实测。简装。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-005",
+      "title": "怡和苑 大两房 2室2厅",
+      "community": "怡和苑",
+      "district": "龙岗区",
+      "area": "横岗",
+      "rent": 2080,
+      "layout": "2室2厅",
+      "sizeSqm": 59,
+      "floor": "未标注",
+      "totalFloors": null,
+      "hasElevator": null,
+      "facing": "南",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "坳背",
+        "nearestStation": "坳背",
+        "metroLines": ["14号线"],
+        "walkToStationMeters": null,
+        "transfer": "14号线 4 站到布吉，换 3 号线 16 站",
+        "stationsToFubao": 20,
+        "commuteEstimateMinutes": 66,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/3_246628000_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "标题写『大两房』但只有 59㎡，楼层、电梯、阳台均未标注，需电话核实。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-006",
+      "title": "吉信大厦 2室1厅",
+      "community": "吉信大厦",
+      "district": "龙岗区",
+      "area": "布吉",
+      "rent": 2800,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 65,
+      "floor": "中层",
+      "totalFloors": 28,
+      "hasElevator": true,
+      "facing": "西",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "布吉镇吉华路（振兴大道15号）",
+        "nearestStation": "布吉",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": 531,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 16,
+        "commuteEstimateMinutes": 52,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/1_52780242_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-metro-walk", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "3 号线直达、通勤最短的一档；朝西下午西晒；押二付二，押金压力大。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-007",
+      "title": "金光华凤凰九里 2室2厅",
+      "community": "金光华凤凰九里",
+      "district": "龙岗区",
+      "area": "平湖",
+      "rent": 2750,
+      "layout": "2室2厅",
+      "sizeSqm": 69,
+      "floor": "未标注",
+      "totalFloors": null,
+      "hasElevator": null,
+      "facing": "南北",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "平湖",
+        "nearestStation": "平湖",
+        "metroLines": ["10号线"],
+        "walkToStationMeters": null,
+        "transfer": "10 号线到莲花村，换 3 号线 6 站",
+        "stationsToFubao": 22,
+        "commuteEstimateMinutes": 80,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/1_52779326_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-area", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "69㎡ 南北通透，但通勤明显超过 55 分钟；仅作保底参考。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-008",
+      "title": "六约商住楼 2室1厅",
+      "community": "六约商住楼",
+      "district": "龙岗区",
+      "area": "横岗",
+      "rent": 3000,
+      "layout": "2室1厅",
+      "sizeSqm": 65,
+      "floor": "未标注",
+      "totalFloors": null,
+      "hasElevator": null,
+      "facing": "南",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "塘坑地铁口",
+        "nearestStation": "塘坑",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": 323,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 22,
+        "commuteEstimateMinutes": 62,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "房天下",
+        "url": "https://zu.fang.com/sz/chuzu/3_246621143_1.htm"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-metro-walk", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "商住楼，非纯住宅；燃气开户与能否落户需先确认。租金刚好卡在预算上限。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    }
+  ]
+}
