@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03",
+  "meta": {
+    "target": "示例地铁站（模拟数据，非真实位置）",
+    "budgetMax": 3000,
+    "occupants": "2–3 人整租",
+    "commuteLimitMinutes": 55,
+    "commuteNote": "这是模拟数据，只用于演示页面结构；通勤时间为示例值。"
+  },
+  "requirements": [
+    {
+      "id": "p0-whole-flat",
+      "priority": "P0",
+      "name": "整租两室一厅",
+      "standard": "两室一厅整套，非隔断",
+      "verify": "看户型图确认不是隔断房",
+      "note": ""
+    },
+    {
+      "id": "p0-budget",
+      "priority": "P0",
+      "name": "月租不超过预算",
+      "standard": "月租 ≤3000 元，物业费另计",
+      "verify": "问清物业费由谁承担",
+      "note": ""
+    },
+    {
+      "id": "p0-no-handshake",
+      "priority": "P0",
+      "name": "非握手楼",
+      "standard": "楼间距 ≥10 米",
+      "verify": "白天看楼间距",
+      "note": ""
+    },
+    {
+      "id": "p0-gas",
+      "priority": "P0",
+      "name": "可明火做饭",
+      "standard": "管道天然气或可开户瓶装气",
+      "verify": "看燃气表和灶具",
+      "note": ""
+    },
+    {
+      "id": "p0-squat-toilet",
+      "priority": "P0",
+      "name": "蹲厕",
+      "standard": "蹲便器，非马桶",
+      "verify": "要卫生间照片",
+      "note": "平台无此筛选项，默认待确认"
+    },
+    {
+      "id": "p0-bathroom-size",
+      "priority": "P0",
+      "name": "卫生间不小于 3㎡",
+      "standard": "蹲位不顶墙",
+      "verify": "现场量",
+      "note": ""
+    },
+    {
+      "id": "p0-balcony-separate",
+      "priority": "P0",
+      "name": "大阳台且与厨房不相邻",
+      "standard": "阳台 ≥4㎡",
+      "verify": "看阳台与厨房位置",
+      "note": ""
+    },
+    {
+      "id": "p0-daylight",
+      "priority": "P0",
+      "name": "采光好",
+      "standard": "主卧和客厅都有外窗",
+      "verify": "白天看一次",
+      "note": ""
+    },
+    {
+      "id": "p0-commute",
+      "priority": "P0",
+      "name": "门到门 ≤55 分钟",
+      "standard": "工作日早高峰实测",
+      "verify": "地图实测",
+      "note": "示例数据，未实测"
+    },
+    {
+      "id": "p1-floor",
+      "priority": "P1",
+      "name": "2 楼或电梯房",
+      "standard": "2 楼步梯或有电梯",
+      "verify": "确认电梯情况",
+      "note": ""
+    },
+    {
+      "id": "p1-area",
+      "priority": "P1",
+      "name": "面积偏大",
+      "standard": "客厅 ≥15㎡",
+      "verify": "现场量",
+      "note": ""
+    },
+    {
+      "id": "p3-landlord",
+      "priority": "P3",
+      "name": "房东身份与产权",
+      "standard": "房产证原件、非二房东",
+      "verify": "签约时核对",
+      "note": ""
+    }
+  ],
+  "listings": [
+    {
+      "id": "demo-001",
+      "title": "示例花园 A 座 2室1厅",
+      "community": "示例花园",
+      "district": "示例区",
+      "area": "示例片区一",
+      "rent": 2600,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 66,
+      "floor": "中层",
+      "totalFloors": 18,
+      "hasElevator": true,
+      "facing": "南",
+      "gas": "yes",
+      "toilet": "yes",
+      "balcony": "yes",
+      "location": {
+        "address": "示例路 1 号",
+        "nearestStation": "示例站",
+        "metroLines": ["示例线"],
+        "walkToStationMeters": 400,
+        "transfer": "示例线直达",
+        "stationsToFubao": 8,
+        "commuteEstimateMinutes": 38,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "示例平台",
+        "url": "https://example.com/listing/demo-001"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-no-handshake", "status": "match" },
+        { "requirementId": "p0-gas", "status": "match" },
+        { "requirementId": "p0-squat-toilet", "status": "match" },
+        { "requirementId": "p0-bathroom-size", "status": "unknown" },
+        { "requirementId": "p0-balcony-separate", "status": "match" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "match" }
+      ],
+      "contactStatus": "contacted",
+      "note": "模拟数据：用于演示完整匹配的房源。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "demo-002",
+      "title": "样例公寓 2室1厅",
+      "community": "样例公寓",
+      "district": "示例区",
+      "area": "示例片区一",
+      "rent": 2900,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 58,
+      "floor": "高层",
+      "totalFloors": 28,
+      "hasElevator": true,
+      "facing": "东南",
+      "gas": "no",
+      "toilet": "no",
+      "balcony": "yes",
+      "location": {
+        "address": "示例路 88 号",
+        "nearestStation": "样例站",
+        "metroLines": ["示例线", "示例支线"],
+        "walkToStationMeters": 220,
+        "transfer": "换乘 1 次",
+        "stationsToFubao": 10,
+        "commuteEstimateMinutes": 44,
+        "commuteVerified": true
+      },
+      "source": {
+        "platform": "示例平台",
+        "url": "https://example.com/listing/demo-002"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-gas", "status": "mismatch" },
+        { "requirementId": "p0-squat-toilet", "status": "mismatch" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "unknown" }
+      ],
+      "contactStatus": "rejected",
+      "note": "模拟数据：电磁炉且是马桶，作为淘汰示例。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "demo-003",
+      "title": "虚构里小区 2室2厅",
+      "community": "虚构里小区",
+      "district": "示例区",
+      "area": "示例片区二",
+      "rent": 2300,
+      "layout": "2室2厅1卫",
+      "sizeSqm": 78,
+      "floor": "低层",
+      "totalFloors": 7,
+      "hasElevator": false,
+      "facing": "南北",
+      "gas": "yes",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "虚构街 12 号",
+        "nearestStation": "虚构站",
+        "metroLines": ["示例线"],
+        "walkToStationMeters": 850,
+        "transfer": "示例线直达",
+        "stationsToFubao": 12,
+        "commuteEstimateMinutes": 52,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "示例平台",
+        "url": "https://example.com/listing/demo-003"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-squat-toilet", "status": "unknown" },
+        { "requirementId": "p0-balcony-separate", "status": "unknown" },
+        { "requirementId": "p0-daylight", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "模拟数据：面积大但无电梯，适合演示待确认项。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "demo-004",
+      "title": "演示居 2室1厅",
+      "community": "演示居",
+      "district": "示例区",
+      "area": "示例片区二",
+      "rent": 3200,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 62,
+      "floor": "中层",
+      "totalFloors": 12,
+      "hasElevator": true,
+      "facing": "西",
+      "gas": "yes",
+      "toilet": "yes",
+      "balcony": "yes",
+      "location": {
+        "address": "演示大道 6 号",
+        "nearestStation": "演示站",
+        "metroLines": ["示例线"],
+        "walkToStationMeters": 300,
+        "transfer": "示例线直达",
+        "stationsToFubao": 6,
+        "commuteEstimateMinutes": 30,
+        "commuteVerified": true
+      },
+      "source": {
+        "platform": "示例平台",
+        "url": "https://example.com/listing/demo-004"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "mismatch" },
+        { "requirementId": "p0-gas", "status": "match" },
+        { "requirementId": "p0-squat-toilet", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" }
+      ],
+      "contactStatus": "viewingScheduled",
+      "note": "模拟数据：超出预算但通勤最短，作为取舍示例。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "demo-005",
+      "title": "样板苑 2室1厅",
+      "community": "样板苑",
+      "district": "示例区",
+      "area": "示例片区三",
+      "rent": 2800,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 70,
+      "floor": "高层",
+      "totalFloors": 32,
+      "hasElevator": true,
+      "facing": "南",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "样板巷 3 号",
+        "nearestStation": "样板站",
+        "metroLines": ["示例线", "示例环线"],
+        "walkToStationMeters": 600,
+        "transfer": "换乘 1 次",
+        "stationsToFubao": 15,
+        "commuteEstimateMinutes": 58,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "示例平台",
+        "url": "https://example.com/listing/demo-005"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-gas", "status": "unknown" },
+        { "requirementId": "p0-squat-toilet", "status": "unknown" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-area", "status": "match" }
+      ],
+      "contactStatus": "toiletConfirmed",
+      "note": "模拟数据：通勤略超限，用于演示筛选。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "demo-006",
+      "title": "测试阁 2室2厅",
+      "community": "测试阁",
+      "district": "示例区",
+      "area": "示例片区三",
+      "rent": 2450,
+      "layout": "2室2厅1卫",
+      "sizeSqm": 72,
+      "floor": "低层",
+      "totalFloors": 6,
+      "hasElevator": null,
+      "facing": "南",
+      "gas": "yes",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "测试路 9 号",
+        "nearestStation": null,
+        "metroLines": [],
+        "walkToStationMeters": null,
+        "transfer": "",
+        "stationsToFubao": null,
+        "commuteEstimateMinutes": null,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "示例平台",
+        "url": "https://example.com/listing/demo-006"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "unknown" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "模拟数据：缺少通勤信息，用于演示未知状态。",
+      "createdAt": "2026-12-03",
+      "updatedAt": "2026-12-03"
+    }
+  ]
+}

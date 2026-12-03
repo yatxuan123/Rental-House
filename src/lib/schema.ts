@@ -153,3 +153,7 @@ export function parseRentalData(raw: unknown, source = '数据'): RentalData {
 export function serializeRentalData(data: RentalData): string {
   return JSON.stringify(data, null, 2) + '\n'
 }
+
+export function parseDemoData(raw: unknown): RentalData {
+  return parseRentalData(raw, '模拟数据')
+}
