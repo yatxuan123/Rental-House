@@ -46,6 +46,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [demoAttempt, setDemoAttempt] = useState(0)
   const passphraseRef = useRef('')
   const sessionRef = useRef(0)
+  const attemptRef = useRef(0)
   const tokenRef = useRef('')
   const lockRef = useRef(lock)
   lockRef.current = lock
@@ -70,10 +71,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [demoAttempt])
 
   const unlock = useCallback(async (passphrase: string) => {
+    const attempt = attemptRef.current + 1
+    attemptRef.current = attempt
     const requestSeq = lockRef.current.requestSeq + 1
     setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
       const remote = await loadEncryptedRemote(passphrase)
+      // 期间可能已经锁定或有更新的解锁尝试，旧结果一律丢弃
+      if (attemptRef.current !== attempt) return
       // 只有解密成功才把这串口令装进当前会话，失败的口令不能用于后续保存
       passphraseRef.current = passphrase
       sessionRef.current += 1
@@ -89,6 +94,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } catch {
         // 草稿不可读时继续使用远端数据
       }
+      if (attemptRef.current !== attempt) return
       setLock((current) => reduceLock(current, { type: 'UNLOCK_OK', data, sha: remote.sha, requestSeq }))
       if (restoredDraft) {
         setLock((current) => ({
@@ -102,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (error instanceof RemoteUnavailableError) {
         try {
           const draft = await loadDraft(passphrase)
-          if (draft) {
+          if (draft && attemptRef.current === attempt) {
             passphraseRef.current = passphrase
             sessionRef.current += 1
             setSessionId(sessionRef.current)
@@ -121,6 +127,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
       const message = error instanceof Error ? error.message : '解锁失败'
+      if (attemptRef.current !== attempt) return
       setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
     }
   }, [])
@@ -129,6 +136,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     passphraseRef.current = ''
     sessionRef.current += 1
     setSessionId(sessionRef.current)
+    // 作废所有在途解锁尝试
+    attemptRef.current += 1
     tokenRef.current = ''
     setTokenState('')
     setLock((current) => reduceLock(current, { type: 'LOCK' }))

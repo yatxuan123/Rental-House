@@ -1,4 +1,4 @@
-import { normalizePassphrase } from './normalize'
+import { normalizePassphrase } from './normalize.ts'
 
 export const DEFAULT_ITERATIONS = 600000
 export const MIN_ITERATIONS = 100000
