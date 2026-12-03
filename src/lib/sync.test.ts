@@ -253,7 +253,9 @@ describe('createEncryptedRemote', () => {
     }) as unknown as typeof fetch
 
     const result = await createEncryptedRemote('abc', data(5), 'token', { remoteUrl, fetchImpl })
-    expect(result).toEqual({ sha: 'sha-new', version: 5 })
+    expect(result).toMatchObject({ sha: 'sha-new', version: 5 })
+    expect(result.data.updatedAt).toBe(today)
+    expect(result.data.listings[0].title).toBe('示例花园')
 
     const body = JSON.parse(sent ?? '{}')
     expect(body).not.toHaveProperty('sha')
@@ -281,32 +283,40 @@ describe('createEncryptedRemote', () => {
     expect(putCount).toBe(0)
   })
 
-  it('网络失败、5xx、429、限流 403 时拒绝创建', async () => {
-    const network = (async () => {
-      throw new TypeError('Failed to fetch')
+  it('网络失败、5xx、429、限流 403 时拒绝创建，且从不发 PUT', async () => {
+    const cases: Array<() => Promise<Response>> = [
+      async () => {
+        throw new TypeError('Failed to fetch')
+      },
+      async () => new Response('', { status: 503 }),
+      async () => new Response('', { status: 429 }),
+      async () =>
+        new Response('', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }),
+    ]
+    for (const respond of cases) {
+      const methods: string[] = []
+      const fetchImpl = (async (_url: string, init?: RequestInit) => {
+        methods.push(init?.method ?? 'GET')
+        return respond()
+      }) as unknown as typeof fetch
+      await expect(
+        createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl }),
+      ).rejects.toBeInstanceOf(RemoteUnavailableError)
+      expect(methods).toEqual(['GET'])
+    }
+  })
+
+  it('创建请求禁止跟随重定向', async () => {
+    const redirects: Array<RequestRedirect | undefined> = []
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      redirects.push(init?.redirect)
+      if (init?.method === 'PUT') {
+        return new Response(JSON.stringify({ content: { sha: 'sha-new' } }), { status: 201 })
+      }
+      return new Response('', { status: 404 })
     }) as unknown as typeof fetch
-    await expect(
-      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: network }),
-    ).rejects.toBeInstanceOf(RemoteUnavailableError)
-
-    const serverError = (async () => new Response('', { status: 503 })) as unknown as typeof fetch
-    await expect(
-      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: serverError }),
-    ).rejects.toBeInstanceOf(RemoteUnavailableError)
-
-    const tooMany = (async () => new Response('', { status: 429 })) as unknown as typeof fetch
-    await expect(
-      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: tooMany }),
-    ).rejects.toBeInstanceOf(RemoteUnavailableError)
-
-    const rateLimited = (async () =>
-      new Response('', {
-        status: 403,
-        headers: { 'x-ratelimit-remaining': '0' },
-      })) as unknown as typeof fetch
-    await expect(
-      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: rateLimited }),
-    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+    await createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl })
+    expect(redirects).toEqual(['error', 'error'])
   })
 
   it('GET 401 时拒绝且不发 PUT', async () => {

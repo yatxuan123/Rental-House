@@ -33,6 +33,10 @@ export interface CreateOptions {
   fetchImpl?: FetchImpl
 }
 
+export interface CreateResult extends SaveResult {
+  data: RentalData
+}
+
 export interface SaveResult {
   sha: string
   version: number
@@ -115,7 +119,7 @@ export async function createEncryptedRemote(
   data: RentalData,
   token: string,
   options: CreateOptions = {},
-): Promise<SaveResult> {
+): Promise<CreateResult> {
   const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch } = options
   if (!token.trim()) throw new RemoteAuthError('请先配置 GitHub Token')
 
@@ -127,12 +131,12 @@ export async function createEncryptedRemote(
   }
   const apiUrl = toContentsApiUrl(remoteUrl)
 
-  // 只有确认远端确实不存在时才允许创建，绝不覆盖
+  // 只有确认远端确实不存在时才允许创建，绝不覆盖；重定向可能把 404 变成假的“不存在”
   let current: Response
   try {
-    current = await fetchImpl(apiUrl, { headers, cache: 'no-store' })
+    current = await fetchImpl(apiUrl, { headers, cache: 'no-store', redirect: 'error' })
   } catch {
-    throw new RemoteUnavailableError('无法连接 GitHub，未创建任何文件')
+    throw new RemoteUnavailableError('无法确认远端状态，未创建任何文件')
   }
   if (current.status === 429 || isRateLimited(current)) {
     throw new RemoteUnavailableError('GitHub 请求被限流，未创建任何文件')
@@ -153,7 +157,7 @@ export async function createEncryptedRemote(
 
   let response: Response
   try {
-    response = await fetchImpl(apiUrl, { method: 'PUT', headers, body })
+    response = await fetchImpl(apiUrl, { method: 'PUT', headers, body, redirect: 'error' })
   } catch {
     throw new RemoteUnavailableError('无法连接 GitHub，创建未完成')
   }
@@ -168,7 +172,8 @@ export async function createEncryptedRemote(
   const saved: unknown = await response.json()
   const newSha = isRecord(saved) && isRecord(saved.content) ? readSha(saved.content) : ''
   if (!newSha) throw new Error('GitHub 返回了无效的创建结果')
-  return { sha: newSha, version: payload.version }
+  // 返回实际加密的快照，页面用它进入解锁态，避免本地日期与密文不一致
+  return { sha: newSha, version: payload.version, data: payload }
 }
 
 function assertOk(response: Response, action: string): void {

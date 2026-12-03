@@ -6,63 +6,74 @@ import { useStore } from '../state/store'
 export function BootstrapDialog({ onClose }: { onClose: () => void }) {
   const { bootstrap } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
-  const [passphrase, setPassphrase] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [token, setToken] = useState('')
+  const passRef = useRef<HTMLInputElement>(null)
+  const confirmRef = useRef<HTMLInputElement>(null)
+  const tokenRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+
+  const clearSecrets = () => {
+    for (const ref of [passRef, confirmRef, tokenRef]) {
+      if (ref.current) ref.current.value = ''
+    }
+  }
 
   const close = () => {
-    if (busy) return
-    setPassphrase('')
-    setConfirm('')
-    setToken('')
+    if (busyRef.current) return
+    clearSecrets()
     setError('')
     onClose()
   }
 
   const submit = async () => {
+    // 读文件与提交都算一次进行中的操作；用 ref 同步互斥，双击不会并发创建
+    if (busyRef.current) return
+    busyRef.current = true
     setError('')
-    const file = fileRef.current?.files?.[0]
-    if (!file) {
-      setError('请选择要加密的 JSON 文件')
-      return
-    }
-    if (!token.trim()) {
-      setError('请输入 GitHub Token')
-      return
-    }
-    let normalized: string
-    try {
-      normalized = confirmPassphrase(passphrase, confirm)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '口令无效')
-      return
-    }
-    let text: string
-    try {
-      text = await file.text()
-    } catch {
-      setError('无法读取所选文件')
-      return
-    }
-    let data
-    try {
-      data = parseBootstrapFile(text)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '文件格式无效')
-      return
-    }
     setBusy(true)
-    const result = await bootstrap(normalized, data, token)
-    setBusy(false)
-    if (result.ok) {
-      setPassphrase('')
-      setConfirm('')
-      setToken('')
-      onClose()
-    } else {
-      setError(result.message)
+    try {
+      const file = fileRef.current?.files?.[0]
+      if (!file) {
+        setError('请选择要加密的 JSON 文件')
+        return
+      }
+      const token = tokenRef.current?.value ?? ''
+      if (!token.trim()) {
+        setError('请输入 GitHub Token')
+        return
+      }
+      let normalized: string
+      try {
+        normalized = confirmPassphrase(passRef.current?.value ?? '', confirmRef.current?.value ?? '')
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : '口令无效')
+        return
+      }
+      let text: string
+      try {
+        text = await file.text()
+      } catch {
+        setError('无法读取所选文件')
+        return
+      }
+      let data
+      try {
+        data = parseBootstrapFile(text)
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : '文件格式无效')
+        return
+      }
+      const result = await bootstrap(normalized, data, token)
+      if (result.ok) {
+        clearSecrets()
+        onClose()
+      } else {
+        setError(result.message)
+      }
+    } finally {
+      busyRef.current = false
+      setBusy(false)
     }
   }
 
@@ -92,33 +103,25 @@ export function BootstrapDialog({ onClose }: { onClose: () => void }) {
       <label className="field">
         <span>解锁口令</span>
         <input
+          ref={passRef}
           type="password"
-          value={passphrase}
           autoComplete="off"
           disabled={busy}
           placeholder="全部空白会被去掉，不足 32 个字符自动补 0"
-          onChange={(event) => setPassphrase(event.target.value)}
         />
       </label>
       <label className="field">
         <span>再输入一次口令</span>
-        <input
-          type="password"
-          value={confirm}
-          autoComplete="off"
-          disabled={busy}
-          onChange={(event) => setConfirm(event.target.value)}
-        />
+        <input ref={confirmRef} type="password" autoComplete="off" disabled={busy} />
       </label>
       <label className="field">
         <span>GitHub Token</span>
         <input
+          ref={tokenRef}
           type="password"
-          value={token}
           autoComplete="off"
           disabled={busy}
           placeholder="github_pat_..."
-          onChange={(event) => setToken(event.target.value)}
         />
       </label>
       <p className="hint warn-text">

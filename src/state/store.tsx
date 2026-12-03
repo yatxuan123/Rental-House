@@ -190,7 +190,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSessionId(sessionRef.current)
         enqueueDraft(() => clearDraft())
         setLock((current) =>
-          reduceLock(current, { type: 'UNLOCK_OK', data, sha: result.sha, requestSeq }),
+          reduceLock(current, { type: 'UNLOCK_OK', data: result.data, sha: result.sha, requestSeq }),
         )
         return { ok: true, message: '' }
       } catch (error) {

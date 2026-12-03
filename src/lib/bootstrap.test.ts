@@ -22,6 +22,30 @@ describe('parseBootstrapFile', () => {
   it('结构非法时拒绝', () => {
     expect(() => parseBootstrapFile('{"listings":[]}')).toThrow('requirements')
   })
+
+  it('房源缺少必需字段时整体拒绝，不静默丢条目', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      requirements: [],
+      listings: [{ id: 'ok', title: '完整房源' }, { id: 'broken' }],
+    })
+    expect(() => parseBootstrapFile(raw)).toThrow('无法识别的条目')
+  })
+
+  it('核对记录指向不存在的条件时拒绝', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      requirements: [],
+      listings: [
+        {
+          id: 'l1',
+          title: '房源',
+          checks: [{ requirementId: 'missing', status: 'match' }],
+        },
+      ],
+    })
+    expect(() => parseBootstrapFile(raw)).toThrow('无法识别的条目')
+  })
 })
 
 describe('confirmPassphrase', () => {
