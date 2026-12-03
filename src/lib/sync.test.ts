@@ -4,6 +4,7 @@ import { seal, AAD_DATA } from '../crypto/envelope'
 import {
   RemoteAuthError,
   RemoteConflictError,
+  RemoteUnavailableError,
   loadEncryptedRemote,
   saveEncryptedRemote,
 } from './sync'
@@ -88,6 +89,34 @@ describe('loadEncryptedRemote', () => {
       contentsResponse('sha-1', data(), envelope)) as unknown as typeof fetch
     await expect(loadEncryptedRemote('wrong', { remoteUrl, fetchImpl })).rejects.toThrow(
       '口令错误或数据已损坏',
+    )
+  })
+
+  it('网络失败、5xx、404 归为 RemoteUnavailableError', async () => {
+    const network = (async () => {
+      throw new TypeError('Failed to fetch')
+    }) as unknown as typeof fetch
+    await expect(loadEncryptedRemote('abc', { remoteUrl, fetchImpl: network })).rejects.toBeInstanceOf(
+      RemoteUnavailableError,
+    )
+
+    const serverError = (async () => new Response('', { status: 500 })) as unknown as typeof fetch
+    await expect(
+      loadEncryptedRemote('abc', { remoteUrl, fetchImpl: serverError }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+
+    const missing = (async () => new Response('', { status: 404 })) as unknown as typeof fetch
+    await expect(
+      loadEncryptedRemote('abc', { remoteUrl, fetchImpl: missing }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+  })
+
+  it('口令错误不属于 RemoteUnavailableError', async () => {
+    const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
+    const fetchImpl = (async () =>
+      contentsResponse('sha-1', data(), envelope)) as unknown as typeof fetch
+    await expect(loadEncryptedRemote('wrong', { remoteUrl, fetchImpl })).rejects.not.toBeInstanceOf(
+      RemoteUnavailableError,
     )
   })
 })

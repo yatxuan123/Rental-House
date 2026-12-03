@@ -9,6 +9,7 @@ type FetchImpl = typeof fetch
 
 export class RemoteConflictError extends Error {}
 export class RemoteAuthError extends Error {}
+export class RemoteUnavailableError extends Error {}
 
 export interface RemoteOptions {
   remoteUrl?: string
@@ -37,8 +38,14 @@ export async function loadEncryptedRemote(
   options: RemoteOptions = {},
 ): Promise<LoadedRemote> {
   const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch, token } = options
-  const response = await githubRequest(remoteUrl, fetchImpl, token ?? '')
-  if (response.status === 404) throw new Error('GitHub 上还没有加密数据文件')
+  let response: Response
+  try {
+    response = await githubRequest(remoteUrl, fetchImpl, token ?? '')
+  } catch {
+    throw new RemoteUnavailableError('无法连接 GitHub，请检查网络')
+  }
+  if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有加密数据文件')
+  if (response.status >= 500) throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${response.status}）`)
   assertOk(response, '读取')
   const payload: unknown = await response.json()
   const sha = readSha(payload)

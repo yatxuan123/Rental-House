@@ -14,7 +14,7 @@ export interface LockState {
 export type LockEvent =
   | { type: 'UNLOCK_START' }
   | { type: 'UNLOCK_OK'; data: RentalData; sha: string; requestSeq: number }
-  | { type: 'UNLOCK_OFFLINE'; data: RentalData; sha: string }
+  | { type: 'UNLOCK_OFFLINE'; data: RentalData; sha: string; requestSeq: number }
   | { type: 'UNLOCK_FAIL'; message: string; requestSeq: number }
   | { type: 'LOCK' }
   | { type: 'EDIT'; data: RentalData }
@@ -52,6 +52,7 @@ export function reduceLock(state: LockState, event: LockEvent): LockState {
         requestSeq: state.requestSeq,
       }
     case 'UNLOCK_OFFLINE':
+      if (event.requestSeq !== state.requestSeq) return state
       return {
         ...state,
         phase: 'offline',
@@ -71,7 +72,8 @@ export function reduceLock(state: LockState, event: LockEvent): LockState {
         message: event.message,
       }
     case 'LOCK':
-      return { ...createLockState(), requestSeq: state.requestSeq }
+      // 递增请求序号，让锁定前发出的在途请求全部作废
+      return { ...createLockState(), requestSeq: state.requestSeq + 1 }
     case 'EDIT':
       if (state.phase !== 'unlocked' && state.phase !== 'offline' && state.phase !== 'conflict') {
         return state

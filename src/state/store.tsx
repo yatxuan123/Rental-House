@@ -4,6 +4,7 @@ import type { RentalData } from '../types'
 import { loadDemoSnapshot } from '../lib/demo'
 import {
   RemoteConflictError,
+  RemoteUnavailableError,
   loadEncryptedRemote,
   saveEncryptedRemote,
 } from '../lib/sync'
@@ -42,6 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState('')
   const [demoAttempt, setDemoAttempt] = useState(0)
   const passphraseRef = useRef('')
+  const sessionRef = useRef(0)
   const tokenRef = useRef('')
   const lockRef = useRef(lock)
   lockRef.current = lock
@@ -66,11 +68,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [demoAttempt])
 
   const unlock = useCallback(async (passphrase: string) => {
-    passphraseRef.current = passphrase
     const requestSeq = lockRef.current.requestSeq + 1
     setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
       const remote = await loadEncryptedRemote(passphrase)
+      // 只有解密成功才把这串口令装进当前会话，失败的口令不能用于后续保存
+      passphraseRef.current = passphrase
+      sessionRef.current += 1
       let data = remote.data
       let restoredDraft = false
       try {
@@ -91,24 +95,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }))
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : '解锁失败'
-      try {
-        const draft = await loadDraft(passphrase)
-        if (draft) {
-          setLock((current) =>
-            reduceLock(current, { type: 'UNLOCK_OFFLINE', data: draft.data, sha: draft.sourceSha }),
-          )
-          return
+      // 只有网络/服务不可用才回退到本地草稿；口令错误或被篡改时保持锁定
+      if (error instanceof RemoteUnavailableError) {
+        try {
+          const draft = await loadDraft(passphrase)
+          if (draft) {
+            passphraseRef.current = passphrase
+            sessionRef.current += 1
+            setLock((current) =>
+              reduceLock(current, {
+                type: 'UNLOCK_OFFLINE',
+                data: draft.data,
+                sha: draft.sourceSha,
+                requestSeq,
+              }),
+            )
+            return
+          }
+        } catch {
+          // 草稿也解不开，按解锁失败处理
         }
-      } catch {
-        // 草稿也解不开，按解锁失败处理
       }
+      const message = error instanceof Error ? error.message : '解锁失败'
       setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
     }
   }, [])
 
   const lockNow = useCallback(() => {
     passphraseRef.current = ''
+    sessionRef.current += 1
     tokenRef.current = ''
     setTokenState('')
     setLock((current) => reduceLock(current, { type: 'LOCK' }))
@@ -131,20 +146,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const save = useCallback(async (): Promise<boolean> => {
     const state = lockRef.current
-    if (!state.data || !passphraseRef.current) return false
+    const session = sessionRef.current
+    const passphrase = passphraseRef.current
+    if (!state.data || !passphrase) return false
     if (!tokenRef.current.trim()) {
       setLock((current) => ({ ...current, message: '请先配置 GitHub Token 再保存' }))
       return false
     }
     try {
-      const result = await saveEncryptedRemote(passphraseRef.current, state.data, tokenRef.current, {
+      const result = await saveEncryptedRemote(passphrase, state.data, tokenRef.current, {
         expectedSha: state.sourceSha,
       })
+      // 保存期间如果已经锁定或换了会话，结果不能写回页面
+      if (session !== sessionRef.current) return false
       const saved = { ...state.data, version: result.version }
       setLock((current) => reduceLock(current, { type: 'SAVED', data: saved, sha: result.sha }))
       clearDraft()
       return true
     } catch (error) {
+      if (session !== sessionRef.current) return false
       if (error instanceof RemoteConflictError) {
         setLock((current) => reduceLock(current, { type: 'CONFLICT', message: error.message }))
         return false
@@ -156,11 +176,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const reload = useCallback(async () => {
-    if (!passphraseRef.current) return
+    const passphrase = passphraseRef.current
+    if (!passphrase) return
     const requestSeq = lockRef.current.requestSeq + 1
     setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
-      const remote = await loadEncryptedRemote(passphraseRef.current)
+      const remote = await loadEncryptedRemote(passphrase)
       setLock((current) =>
         reduceLock(current, { type: 'UNLOCK_OK', data: remote.data, sha: remote.sha, requestSeq }),
       )

@@ -72,13 +72,36 @@ describe('锁定状态机', () => {
   })
 
   it('UNLOCK_OFFLINE 标记 offline 且 dirty=false', () => {
-    const state = reduceLock(createLockState(), {
+    const started = reduceLock(createLockState(), { type: 'UNLOCK_START' })
+    const state = reduceLock(started, {
       type: 'UNLOCK_OFFLINE',
       data: data(4),
       sha: 'sha-4',
+      requestSeq: started.requestSeq,
     })
     expect(state.phase).toBe('offline')
     expect(state.dirty).toBe(false)
+  })
+
+  it('锁定后过期的离线/成功结果都不能恢复数据', () => {
+    const started = reduceLock(createLockState(), { type: 'UNLOCK_START' })
+    const locked = reduceLock(started, { type: 'LOCK' })
+    const offline = reduceLock(locked, {
+      type: 'UNLOCK_OFFLINE',
+      data: data(4),
+      sha: 'sha-4',
+      requestSeq: started.requestSeq,
+    })
+    const ok = reduceLock(locked, {
+      type: 'UNLOCK_OK',
+      data: data(4),
+      sha: 'sha-4',
+      requestSeq: started.requestSeq,
+    })
+    expect(offline.phase).toBe('demo')
+    expect(offline.data).toBeNull()
+    expect(ok.phase).toBe('demo')
+    expect(ok.data).toBeNull()
   })
 
   it('SAVED 后 dirty=false 并更新 sha', () => {
