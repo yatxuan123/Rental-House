@@ -25,6 +25,17 @@ describe('normalizePassphrase', () => {
   it('按 Unicode 字符计数，emoji 算 1 个', () => {
     expect(Array.from(normalizePassphrase('🙂')).length).toBe(32)
   })
+
+  it('只含 U+0085 等 Unicode 空白也算空', () => {
+    expect(() => normalizePassphrase('\u0085')).toThrow('口令不能为空')
+    expect(() => normalizePassphrase('   ')).toThrow('口令不能为空')
+  })
+
+  it('拒绝孤立代理项，合法代理对仍然可用', () => {
+    expect(() => normalizePassphrase('\ud800')).toThrow('口令包含无效字符')
+    expect(() => normalizePassphrase('\udc00abc')).toThrow('口令包含无效字符')
+    expect(normalizePassphrase('🙂')).toBe('🙂' + '0'.repeat(31))
+  })
 })
 
 describe('generatePassphrase', () => {

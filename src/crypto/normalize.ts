@@ -1,9 +1,12 @@
 export const MIN_PASSPHRASE_UNITS = 32
 
 const ZERO_WIDTH = /[​-‍⁠﻿]/g
-const WHITESPACE = /[\s　]+/gu
+// \s 不覆盖 U+0085 等 Unicode 空白，用 White_Space 属性保证“所有空白”与描述一致
+const WHITESPACE = /[\p{White_Space}]+/gu
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
 
 export function normalizePassphrase(raw: string): string {
+  if (LONE_SURROGATE.test(raw)) throw new Error('口令包含无效字符')
   const stripped = raw.replace(WHITESPACE, '').replace(ZERO_WIDTH, '')
   if (stripped.length === 0) throw new Error('口令不能为空')
   const units = Array.from(stripped)
