@@ -28,6 +28,11 @@ export interface SaveOptions {
   expectedSha: string
 }
 
+export interface CreateOptions {
+  remoteUrl?: string
+  fetchImpl?: FetchImpl
+}
+
 export interface SaveResult {
   sha: string
   version: number
@@ -103,6 +108,67 @@ export async function saveEncryptedRemote(
   const newSha = isRecord(saved) && isRecord(saved.content) ? readSha(saved.content) : ''
   if (!newSha) throw new Error('GitHub 返回了无效的保存结果')
   return { sha: newSha, version: nextVersion }
+}
+
+export async function createEncryptedRemote(
+  passphrase: string,
+  data: RentalData,
+  token: string,
+  options: CreateOptions = {},
+): Promise<SaveResult> {
+  const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch } = options
+  if (!token.trim()) throw new RemoteAuthError('请先配置 GitHub Token')
+
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token.trim()}`,
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  }
+  const apiUrl = toContentsApiUrl(remoteUrl)
+
+  // 只有确认远端确实不存在时才允许创建，绝不覆盖
+  let current: Response
+  try {
+    current = await fetchImpl(apiUrl, { headers, cache: 'no-store' })
+  } catch {
+    throw new RemoteUnavailableError('无法连接 GitHub，未创建任何文件')
+  }
+  if (current.status === 429 || isRateLimited(current)) {
+    throw new RemoteUnavailableError('GitHub 请求被限流，未创建任何文件')
+  }
+  if (current.status >= 500) {
+    throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${current.status}），未创建任何文件`)
+  }
+  if (current.ok) throw new RemoteConflictError('远端已有加密数据，请直接解锁；不会覆盖')
+  if (current.status !== 404) assertOk(current, '检查')
+
+  const payload = { ...data, updatedAt: new Date().toISOString().slice(0, 10) }
+  const envelope = await seal(passphrase, payload, AAD_DATA)
+  const body = JSON.stringify({
+    message: 'chore: 初始化加密数据',
+    content: encodeBase64(JSON.stringify(envelope, null, 2)),
+    branch: 'main',
+  })
+
+  let response: Response
+  try {
+    response = await fetchImpl(apiUrl, { method: 'PUT', headers, body })
+  } catch {
+    throw new RemoteUnavailableError('无法连接 GitHub，创建未完成')
+  }
+  // 422/409 通常表示检查之后文件已被别人创建
+  if (response.status === 422 || response.status === 409) {
+    throw new RemoteConflictError('远端已被创建或拒绝写入，请重新读取确认')
+  }
+  if (response.status === 429 || isRateLimited(response)) {
+    throw new RemoteUnavailableError('GitHub 请求被限流，创建未完成')
+  }
+  assertOk(response, '创建')
+  const saved: unknown = await response.json()
+  const newSha = isRecord(saved) && isRecord(saved.content) ? readSha(saved.content) : ''
+  if (!newSha) throw new Error('GitHub 返回了无效的创建结果')
+  return { sha: newSha, version: payload.version }
 }
 
 function assertOk(response: Response, action: string): void {

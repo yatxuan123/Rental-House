@@ -5,6 +5,7 @@ import {
   RemoteAuthError,
   RemoteConflictError,
   RemoteUnavailableError,
+  createEncryptedRemote,
   loadEncryptedRemote,
   saveEncryptedRemote,
 } from './sync'
@@ -222,6 +223,123 @@ describe('saveEncryptedRemote', () => {
     const fetchImpl = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch
     await expect(
       saveEncryptedRemote('abc', data(6), 'token', { remoteUrl, fetchImpl, expectedSha: 'sha-1' }),
+    ).rejects.toBeInstanceOf(RemoteAuthError)
+  })
+})
+
+describe('createEncryptedRemote', () => {
+  const today = new Date().toISOString().slice(0, 10)
+
+  it('没有 Token 时不发任何请求', async () => {
+    let calls = 0
+    const fetchImpl = (async () => {
+      calls += 1
+      return new Response('', { status: 404 })
+    }) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), '  ', { remoteUrl, fetchImpl }),
+    ).rejects.toBeInstanceOf(RemoteAuthError)
+    expect(calls).toBe(0)
+  })
+
+  it('远端不存在时创建：GET 后不带 sha 的 PUT，提交体为信封', async () => {
+    let sent: string | null = null
+    const headers: Record<string, string>[] = []
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      headers.push((init?.headers ?? {}) as Record<string, string>)
+      if (!init || init.method !== 'PUT') return new Response('', { status: 404 })
+      sent = String(init.body)
+      return new Response(JSON.stringify({ content: { sha: 'sha-new' } }), { status: 201 })
+    }) as unknown as typeof fetch
+
+    const result = await createEncryptedRemote('abc', data(5), 'token', { remoteUrl, fetchImpl })
+    expect(result).toEqual({ sha: 'sha-new', version: 5 })
+
+    const body = JSON.parse(sent ?? '{}')
+    expect(body).not.toHaveProperty('sha')
+    expect(body.branch).toBe('main')
+    const decoded = new TextDecoder().decode(
+      Uint8Array.from(atob(body.content), (c) => c.charCodeAt(0)),
+    )
+    expect(decoded).not.toContain('示例花园')
+    const plain = await open('abc', JSON.parse(decoded), AAD_DATA)
+    expect(plain.version).toBe(5)
+    expect(plain.updatedAt).toBe(today)
+    expect(plain.listings[0].title).toBe('示例花园')
+    expect(headers.every((header) => header.Authorization === 'Bearer token')).toBe(true)
+  })
+
+  it('远端已有文件时拒绝创建且不发 PUT', async () => {
+    let putCount = 0
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') putCount += 1
+      return new Response(JSON.stringify({ sha: 'sha-exists', content: 'e30=' }), { status: 200 })
+    }) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl }),
+    ).rejects.toBeInstanceOf(RemoteConflictError)
+    expect(putCount).toBe(0)
+  })
+
+  it('网络失败、5xx、429、限流 403 时拒绝创建', async () => {
+    const network = (async () => {
+      throw new TypeError('Failed to fetch')
+    }) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: network }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+
+    const serverError = (async () => new Response('', { status: 503 })) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: serverError }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+
+    const tooMany = (async () => new Response('', { status: 429 })) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: tooMany }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+
+    const rateLimited = (async () =>
+      new Response('', {
+        status: 403,
+        headers: { 'x-ratelimit-remaining': '0' },
+      })) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl: rateLimited }),
+    ).rejects.toBeInstanceOf(RemoteUnavailableError)
+  })
+
+  it('GET 401 时拒绝且不发 PUT', async () => {
+    let putCount = 0
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') putCount += 1
+      return new Response('{}', { status: 401 })
+    }) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl }),
+    ).rejects.toBeInstanceOf(RemoteAuthError)
+    expect(putCount).toBe(0)
+  })
+
+  it('并发创建：PUT 422 或 409 按冲突处理', async () => {
+    for (const status of [422, 409]) {
+      const fetchImpl = (async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PUT') return new Response('{}', { status })
+        return new Response('', { status: 404 })
+      }) as unknown as typeof fetch
+      await expect(
+        createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl }),
+      ).rejects.toBeInstanceOf(RemoteConflictError)
+    }
+  })
+
+  it('PUT 401 时抛 RemoteAuthError', async () => {
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return new Response('{}', { status: 401 })
+      return new Response('', { status: 404 })
+    }) as unknown as typeof fetch
+    await expect(
+      createEncryptedRemote('abc', data(), 'token', { remoteUrl, fetchImpl }),
     ).rejects.toBeInstanceOf(RemoteAuthError)
   })
 })
