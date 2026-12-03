@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RentalData } from '../types'
-import { seal, AAD_DATA } from '../crypto/envelope'
+import { open, seal, AAD_DATA } from '../crypto/envelope'
 import {
   RemoteAuthError,
   RemoteConflictError,
@@ -144,7 +144,8 @@ describe('saveEncryptedRemote', () => {
     expect(putCount).toBe(0)
   })
 
-  it('保存提交体解码后是信封，不含明文', async () => {
+  it('保存时递增业务版本，提交体解码后是信封且不含明文', async () => {
+    const today = new Date().toISOString().slice(0, 10)
     let sent: string | null = null
     const fetchImpl = (async (_url: string, init?: RequestInit) => {
       if (!init || init.method !== 'PUT') {
@@ -160,13 +161,18 @@ describe('saveEncryptedRemote', () => {
       fetchImpl,
       expectedSha: 'sha-1',
     })
-    expect(result).toEqual({ sha: 'sha-2', version: 6 })
+    expect(result).toEqual({ sha: 'sha-2', version: 7 })
     const body = JSON.parse(sent ?? '{}')
     const decoded = new TextDecoder().decode(
       Uint8Array.from(atob(body.content), (c) => c.charCodeAt(0)),
     )
     expect(decoded).toContain('ciphertext')
     expect(decoded).not.toContain('示例花园')
+
+    const plain = await open('abc', JSON.parse(decoded), AAD_DATA)
+    expect(plain.version).toBe(7)
+    expect(plain.updatedAt).toBe(today)
+    expect(plain.listings[0].title).toBe('示例花园')
   })
 
   it('PUT 返回 409 时抛 RemoteConflictError', async () => {

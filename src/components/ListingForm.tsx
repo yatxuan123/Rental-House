@@ -78,7 +78,7 @@ export function ListingForm({ listing, data, onSave, onCancel }: ListingFormProp
           <legend>基本信息</legend>
           <label className="field span-2">
             <span>标题</span>
-            <input name="title" defaultValue={listing.title} placeholder="如：吉信大厦 2室1厅" required />
+            <input name="title" defaultValue={listing.title} placeholder="如：示例花园 2室1厅" required />
           </label>
           <label className="field">
             <span>小区</span>
@@ -90,7 +90,7 @@ export function ListingForm({ listing, data, onSave, onCancel }: ListingFormProp
           </label>
           <label className="field">
             <span>片区</span>
-            <input name="area" defaultValue={listing.area} placeholder="如：布吉" />
+            <input name="area" defaultValue={listing.area} placeholder="如：某某片区" />
           </label>
           <label className="field">
             <span>户型</span>

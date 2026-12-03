@@ -184,7 +184,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (session !== sessionRef.current) return false
       if (error instanceof RemoteConflictError) {
-        setLock((current) => reduceLock(current, { type: 'CONFLICT', message: error.message }))
+        // 前缀写进事件消息：后续非冲突错误沿用同一 phase 时不会被误标为冲突
+        setLock((current) =>
+          reduceLock(current, { type: 'CONFLICT', message: `保存冲突：${error.message}` }),
+        )
         return false
       }
       const message = error instanceof Error ? error.message : '保存失败'

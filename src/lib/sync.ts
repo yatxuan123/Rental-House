@@ -79,7 +79,13 @@ export async function saveEncryptedRemote(
     throw new RemoteConflictError('远端数据已被更新，请先读取最新版本')
   }
 
-  const envelope = await seal(passphrase, data, AAD_DATA)
+  const nextVersion = data.version + 1
+  const payload = {
+    ...data,
+    version: nextVersion,
+    updatedAt: new Date().toISOString().slice(0, 10),
+  }
+  const envelope = await seal(passphrase, payload, AAD_DATA)
   const body = JSON.stringify({
     message: 'chore: 更新租房数据',
     content: encodeBase64(JSON.stringify(envelope, null, 2)),
@@ -92,7 +98,7 @@ export async function saveEncryptedRemote(
   const saved: unknown = await response.json()
   const newSha = isRecord(saved) && isRecord(saved.content) ? readSha(saved.content) : ''
   if (!newSha) throw new Error('GitHub 返回了无效的保存结果')
-  return { sha: newSha, version: data.version }
+  return { sha: newSha, version: nextVersion }
 }
 
 function assertOk(response: Response, action: string): void {

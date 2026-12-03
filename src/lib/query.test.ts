@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Listing, RentalData, Requirement } from '../types'
 import {
+  emptyListing,
   p0Mismatches,
   removeRequirement,
   sortListings,
@@ -105,5 +106,11 @@ describe('房源查询', () => {
     expect(upsertListing([], a)).toHaveLength(1)
     const updated = { ...a, rent: 9999 }
     expect(upsertListing([a, b], updated).find((item) => item.id === 'a')?.rent).toBe(9999)
+  })
+
+  it('新建空房源不预填真实地区或平台', () => {
+    const empty = emptyListing(data)
+    expect(empty.district).toBe('')
+    expect(empty.source.platform).toBe('')
   })
 })

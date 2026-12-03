@@ -3,15 +3,15 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseRentalData } from './schema'
 
-const raw = JSON.parse(readFileSync(resolve(__dirname, '../../data/rental.json'), 'utf8'))
+const raw = JSON.parse(readFileSync(resolve(__dirname, '../../data/demo.json'), 'utf8'))
 
 describe('parseRentalData', () => {
-  it('解析仓库里的真实数据', () => {
+  it('解析模拟数据', () => {
     const data = parseRentalData(raw, '测试')
     expect(data.version).toBe(1)
-    expect(data.listings).toHaveLength(8)
-    expect(data.requirements.length).toBeGreaterThan(15)
-    expect(data.meta.budgetMax).toBe(3000)
+    expect(data.listings).toHaveLength(6)
+    expect(data.requirements).toHaveLength(12)
+    expect(data.meta.budgetMax).toBe(5200)
   })
 
   it('所有 check 都指向存在的条件', () => {

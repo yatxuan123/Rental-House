@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Modal } from './Modal'
 import { useStore } from '../state/store'
 
@@ -7,14 +8,16 @@ export function LockBar() {
   const [passphrase, setPassphrase] = useState('')
   const [tokenOpen, setTokenOpen] = useState(false)
   const [draftToken, setDraftToken] = useState(token)
+  const [confirmLockOpen, setConfirmLockOpen] = useState(false)
   const [error, setError] = useState('')
 
   const unlocked = lock.data !== null
 
-  // 锁定后关闭凭据弹窗并丢弃草稿值，避免上一会话的 Token 留在组件状态里
+  // 锁定后关闭凭据与确认弹窗并丢弃草稿值，避免上一会话的输入留在组件状态里
   useEffect(() => {
     if (!unlocked) {
       setTokenOpen(false)
+      setConfirmLockOpen(false)
       setDraftToken('')
       setPassphrase('')
     }
@@ -47,7 +50,7 @@ export function LockBar() {
         {lock.phase === 'unlocking' && '正在读取并解密…'}
         {lock.phase === 'unlocked' && (lock.message || `已解锁 v${lock.data?.version ?? 0}`)}
         {lock.phase === 'offline' && '离线草稿，未核对远端'}
-        {lock.phase === 'conflict' && `保存冲突：${lock.message}`}
+        {lock.phase === 'conflict' && lock.message}
         {lock.phase === 'locked-error' && lock.message}
       </span>
 
@@ -99,7 +102,14 @@ export function LockBar() {
           >
             保存到 GitHub
           </button>
-          <button type="button" className="text-button" onClick={lockNow}>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              if (lock.dirty) setConfirmLockOpen(true)
+              else lockNow()
+            }}
+          >
             锁定
           </button>
         </span>
@@ -109,6 +119,19 @@ export function LockBar() {
         <span className="hint warn-text">当前连接不是 HTTPS，浏览器不提供加密能力，请通过 HTTPS 访问后再解锁。</span>
       )}
       {error && <span className="hint warn-text">{error}</span>}
+
+      {confirmLockOpen && (
+        <ConfirmDialog
+          title="锁定并退出？"
+          message="当前有未保存的修改。草稿已加密保存在本机时，可用同一口令重新解锁恢复；未能落盘的修改会丢失。"
+          confirmLabel="锁定"
+          onCancel={() => setConfirmLockOpen(false)}
+          onConfirm={() => {
+            setConfirmLockOpen(false)
+            lockNow()
+          }}
+        />
+      )}
 
       {tokenOpen && (
         <Modal

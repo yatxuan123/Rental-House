@@ -6,7 +6,7 @@ import { useStore } from '../state/store'
 import { RequirementForm } from '../components/RequirementForm'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
-const CALL_SCRIPT = `你好，我在房天下看到【小区名】的两房，想确认几件事：
+const CALL_SCRIPT = `你好，我在网上看到【小区名】的两房，想确认几件事：
 1. 卫生间是蹲便器还是马桶？能拍张卫生间照片吗？
 2. 是管道天然气还是瓶装液化气？能开户吗？
 3. 阳台在客厅还是厨房那一侧？厨房门是不是直通阳台？
