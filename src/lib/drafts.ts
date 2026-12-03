@@ -53,6 +53,14 @@ export function clearDraft(storage: Storage = window.localStorage): void {
   }
 }
 
+export function buildSavePayload(data: RentalData, sourceSha: string): DraftPayload {
+  return { data, sourceSha, sourceVersion: data.version }
+}
+
+export function shouldUseDraft(draft: Pick<DraftPayload, 'sourceVersion'>, remoteVersion: number): boolean {
+  return draft.sourceVersion >= remoteVersion
+}
+
 function isDraft(value: unknown): value is DraftPayload {
   if (typeof value !== 'object' || value === null) return false
   const draft = value as Partial<DraftPayload>

@@ -1,178 +1,213 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { RentalData } from '../types'
-import { loadLocalSnapshot, loadRemoteSnapshot, pickFresher, saveRemoteSnapshot } from '../lib/remote'
-import { clearDraft, loadDraft, loadToken, saveDraft, saveToken } from '../lib/storage'
+import { loadDemoSnapshot } from '../lib/demo'
+import {
+  RemoteAuthError,
+  RemoteConflictError,
+  loadEncryptedRemote,
+  saveEncryptedRemote,
+} from '../lib/sync'
+import { buildSavePayload, clearDraft, loadDraft, saveDraft, shouldUseDraft } from '../lib/drafts'
+import { createLockState, reduceLock } from './lockMachine'
+import type { LockState } from './lockMachine'
 
-export type SyncStatus = 'loading' | 'ready' | 'saving' | 'error'
-
-export interface SyncState {
-  status: SyncStatus
-  message: string
-  dirty: boolean
-  source: 'local' | 'remote' | 'draft'
-}
-
-interface StoreValue {
-  data: RentalData | null
-  sync: SyncState
+export interface StoreValue {
+  demo: RentalData | null
+  demoError: string
+  lock: LockState
   token: string
+  canUnlock: boolean
+  unlock: (passphrase: string) => Promise<void>
+  lockNow: () => void
   update: (mutate: (data: RentalData) => RentalData) => void
   save: () => Promise<boolean>
-  reloadRemote: () => Promise<void>
+  reload: () => Promise<void>
   setToken: (token: string) => void
-  retryLoad: () => void
+  retryDemo: () => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
 
+function isSecureEnough(): boolean {
+  if (typeof window === 'undefined') return false
+  if (window.isSecureContext) return true
+  const host = window.location.hostname
+  return host === 'localhost' || host === '127.0.0.1'
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<RentalData | null>(null)
-  const [token, setTokenState] = useState<string>(() => loadToken())
-  const [sync, setSync] = useState<SyncState>({
-    status: 'loading',
-    message: '正在读取数据',
-    dirty: false,
-    source: 'local',
-  })
-  const [loadAttempt, setLoadAttempt] = useState(0)
-  const tokenRef = useRef(token)
+  const [demo, setDemo] = useState<RentalData | null>(null)
+  const [demoError, setDemoError] = useState('')
+  const [lock, setLock] = useState<LockState>(createLockState)
+  const [token, setTokenState] = useState('')
+  const [demoAttempt, setDemoAttempt] = useState(0)
+  const passphraseRef = useRef('')
+  const tokenRef = useRef('')
+  const lockRef = useRef(lock)
+  lockRef.current = lock
   tokenRef.current = token
+  const canUnlock = useMemo(() => isSecureEnough(), [])
 
   useEffect(() => {
     let cancelled = false
-    async function load() {
-      setSync({ status: 'loading', message: '正在读取数据', dirty: false, source: 'local' })
-      let local: RentalData
-      try {
-        local = await loadLocalSnapshot()
-      } catch (error) {
+    loadDemoSnapshot()
+      .then((data) => {
         if (cancelled) return
-        setSync({
-          status: 'error',
-          message: error instanceof Error ? error.message : '本地数据读取失败',
-          dirty: false,
-          source: 'local',
-        })
-        return
-      }
-      if (cancelled) return
-
-      let chosen = local
-      let source: SyncState['source'] = 'local'
-      let message = `已载入构建快照 v${local.version}`
-
-      try {
-        const remote = await loadRemoteSnapshot(undefined, fetch, tokenRef.current)
-        const fresher = pickFresher(local, remote.data)
-        if (fresher !== local) {
-          chosen = fresher
-          source = 'remote'
-          message = `已载入 GitHub 实时数据 v${fresher.version}`
-        } else {
-          message = `GitHub 数据不新于本地快照，继续使用 v${local.version}`
-        }
-      } catch (error) {
-        message = `GitHub 读取失败，使用构建快照：${error instanceof Error ? error.message : '未知错误'}`
-      }
-      if (cancelled) return
-
-      const draft = loadDraft()
-      let dirty = false
-      if (draft && draft.version >= chosen.version) {
-        chosen = draft
-        source = 'draft'
-        dirty = true
-        message = `已恢复本地草稿 v${draft.version}，尚未同步到 GitHub`
-      }
-
-      setData(chosen)
-      setSync({ status: 'ready', message, dirty, source })
-    }
-    void load()
+        setDemo(data)
+        setDemoError('')
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setDemoError(error instanceof Error ? error.message : '模拟数据读取失败')
+      })
     return () => {
       cancelled = true
     }
-  }, [loadAttempt])
+  }, [demoAttempt])
+
+  const unlock = useCallback(async (passphrase: string) => {
+    passphraseRef.current = passphrase
+    const requestSeq = lockRef.current.requestSeq + 1
+    setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
+    try {
+      const remote = await loadEncryptedRemote(passphrase)
+      let data = remote.data
+      let restoredDraft = false
+      try {
+        const draft = await loadDraft(passphrase)
+        if (draft && shouldUseDraft(draft, remote.data.version) && draft.sourceSha === remote.sha) {
+          data = draft.data
+          restoredDraft = true
+        }
+      } catch {
+        // 草稿不可读时继续使用远端数据
+      }
+      setLock((current) => reduceLock(current, { type: 'UNLOCK_OK', data, sha: remote.sha, requestSeq }))
+      if (restoredDraft) {
+        setLock((current) => ({
+          ...current,
+          dirty: true,
+          message: '已恢复本地草稿，尚未同步到 GitHub',
+        }))
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '解锁失败'
+      try {
+        const draft = await loadDraft(passphrase)
+        if (draft) {
+          setLock((current) =>
+            reduceLock(current, { type: 'UNLOCK_OFFLINE', data: draft.data, sha: draft.sourceSha }),
+          )
+          return
+        }
+      } catch {
+        // 草稿也解不开，按解锁失败处理
+      }
+      setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
+    }
+  }, [])
+
+  const lockNow = useCallback(() => {
+    passphraseRef.current = ''
+    tokenRef.current = ''
+    setTokenState('')
+    setLock((current) => reduceLock(current, { type: 'LOCK' }))
+  }, [])
 
   const update = useCallback((mutate: (data: RentalData) => RentalData) => {
-    setData((prev) => {
-      if (!prev) return prev
-      const next = { ...mutate(prev), updatedAt: new Date().toISOString().slice(0, 10) }
-      saveDraft(next)
-      setSync((current) => ({ ...current, dirty: true, message: '有未保存的修改' }))
-      return next
+    setLock((current) => {
+      if (!current.data) return current
+      const next = { ...mutate(current.data), updatedAt: new Date().toISOString().slice(0, 10) }
+      const nextState = reduceLock(current, { type: 'EDIT', data: next })
+      if (nextState === current) return current
+      if (passphraseRef.current) {
+        saveDraft(passphraseRef.current, buildSavePayload(next, current.sourceSha)).catch(() => {
+          setLock((state) => ({ ...state, message: '草稿未落盘，关闭页面前请先保存到 GitHub' }))
+        })
+      }
+      return nextState
     })
   }, [])
 
   const save = useCallback(async (): Promise<boolean> => {
-    if (!data) return false
+    const state = lockRef.current
+    if (!state.data || !passphraseRef.current) return false
     if (!tokenRef.current.trim()) {
-      setSync((current) => ({ ...current, status: 'error', message: '请先配置 GitHub Token 再保存' }))
+      setLock((current) => ({ ...current, message: '请先配置 GitHub Token 再保存' }))
       return false
     }
-    setSync((current) => ({ ...current, status: 'saving', message: '正在保存到 GitHub' }))
     try {
-      const result = await saveRemoteSnapshot(data, tokenRef.current, {
-        expectedVersion: data.version,
+      const result = await saveEncryptedRemote(passphraseRef.current, state.data, tokenRef.current, {
+        expectedSha: state.sourceSha,
       })
-      const saved = { ...data, version: result.version, updatedAt: new Date().toISOString().slice(0, 10) }
-      setData(saved)
+      const saved = { ...state.data, version: result.version }
+      setLock((current) => reduceLock(current, { type: 'SAVED', data: saved, sha: result.sha }))
       clearDraft()
-      setSync({
-        status: 'ready',
-        message: `已保存到 GitHub v${result.version}`,
-        dirty: false,
-        source: 'remote',
-      })
       return true
     } catch (error) {
-      setSync((current) => ({
-        ...current,
-        status: 'error',
-        message: error instanceof Error ? error.message : '保存失败',
-      }))
+      if (error instanceof RemoteConflictError) {
+        setLock((current) => reduceLock(current, { type: 'CONFLICT', message: error.message }))
+        return false
+      }
+      const message = error instanceof Error ? error.message : '保存失败'
+      setLock((current) => ({ ...current, message }))
       return false
     }
-  }, [data])
+  }, [])
 
-  const reloadRemote = useCallback(async () => {
-    setSync((current) => ({ ...current, status: 'loading', message: '正在读取 GitHub 最新数据' }))
+  const reload = useCallback(async () => {
+    if (!passphraseRef.current) return
+    const requestSeq = lockRef.current.requestSeq + 1
+    setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
-      const remote = await loadRemoteSnapshot(undefined, fetch, tokenRef.current)
-      setData(remote.data)
+      const remote = await loadEncryptedRemote(passphraseRef.current)
+      setLock((current) =>
+        reduceLock(current, { type: 'UNLOCK_OK', data: remote.data, sha: remote.sha, requestSeq }),
+      )
       clearDraft()
-      setSync({
-        status: 'ready',
-        message: `已读取 GitHub 数据 v${remote.data.version}`,
-        dirty: false,
-        source: 'remote',
-      })
     } catch (error) {
-      setSync((current) => ({
-        ...current,
-        status: 'error',
-        message: error instanceof Error ? error.message : '读取失败',
-      }))
+      const message = error instanceof Error ? error.message : '读取失败'
+      setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
     }
   }, [])
 
   const setToken = useCallback((next: string) => {
     tokenRef.current = next
     setTokenState(next)
-    saveToken(next)
-    setSync((current) => ({
-      ...current,
-      status: 'ready',
-      message: next.trim() ? 'GitHub Token 已保存' : 'GitHub Token 已清除',
-    }))
   }, [])
 
-  const retryLoad = useCallback(() => setLoadAttempt((n) => n + 1), [])
+  const retryDemo = useCallback(() => setDemoAttempt((n) => n + 1), [])
 
-  const value = useMemo(
-    () => ({ data, sync, token, update, save, reloadRemote, setToken, retryLoad }),
-    [data, sync, token, update, save, reloadRemote, setToken, retryLoad],
+  const value = useMemo<StoreValue>(
+    () => ({
+      demo,
+      demoError,
+      lock,
+      token,
+      canUnlock,
+      unlock,
+      lockNow,
+      update,
+      save,
+      reload,
+      setToken,
+      retryDemo,
+    }),
+    [
+      demo,
+      demoError,
+      lock,
+      token,
+      canUnlock,
+      unlock,
+      lockNow,
+      update,
+      save,
+      reload,
+      setToken,
+      retryDemo,
+    ],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
