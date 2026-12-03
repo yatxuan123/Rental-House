@@ -3,10 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    # 只改 data/rental.json 的提交不必重新构建：页面启动时会自己拉取 GitHub 上的
-    # 最新 JSON（见 src/lib/remote.ts 的 pickFresher），构建快照只作离线兜底。
+    # 只改加密数据文件不必重新构建：页面启动时自己从 GitHub 拉取密文解密。
+    # 改 data/demo.json 或源码仍会触发重新部署。
     paths-ignore:
-      - 'data/**'
+      - 'data/rental.enc.json'
   workflow_dispatch:
 
 permissions:
