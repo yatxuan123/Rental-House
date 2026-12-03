@@ -69,4 +69,9 @@ describe('envelope', () => {
     expect(AAD_DATA).toContain('Rental-House')
     await expect(open('abc', env, 'rental-data-v1')).rejects.toThrow('口令错误或数据已损坏')
   })
+
+  it('写入侧拒绝超大数据，避免产出读不回的信封', async () => {
+    const huge = { note: 'x'.repeat(3_100_000) }
+    await expect(seal('abc', huge, AAD_DATA, fast)).rejects.toThrow('数据过大')
+  })
 })

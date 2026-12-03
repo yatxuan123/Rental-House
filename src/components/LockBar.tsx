@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from './Modal'
 import { useStore } from '../state/store'
 
@@ -10,6 +10,16 @@ export function LockBar() {
   const [error, setError] = useState('')
 
   const unlocked = lock.data !== null
+
+  // 锁定后关闭凭据弹窗并丢弃草稿值，避免上一会话的 Token 留在组件状态里
+  useEffect(() => {
+    if (!unlocked) {
+      setTokenOpen(false)
+      setDraftToken('')
+      setPassphrase('')
+    }
+  }, [unlocked])
+
   const statusClass =
     lock.phase === 'locked-error'
       ? 'error'
@@ -69,7 +79,14 @@ export function LockBar() {
           <button type="button" className="text-button" onClick={() => void reload()}>
             读取最新
           </button>
-          <button type="button" className="text-button" onClick={() => setTokenOpen(true)}>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setDraftToken(token)
+              setTokenOpen(true)
+            }}
+          >
             {token ? 'Token 已配置' : '配置 Token'}
           </button>
           <button
@@ -95,7 +112,10 @@ export function LockBar() {
       {tokenOpen && (
         <Modal
           title="GitHub Token"
-          onClose={() => setTokenOpen(false)}
+          onClose={() => {
+            setTokenOpen(false)
+            setDraftToken('')
+          }}
           footer={
             <>
               <button type="button" className="button ghost" onClick={() => setTokenOpen(false)}>

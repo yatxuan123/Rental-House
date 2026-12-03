@@ -6,7 +6,7 @@ import { RequirementsPage } from './pages/RequirementsPage'
 
 export default function App() {
   const [route] = useRoute()
-  const { demo, demoError, lock, retryDemo } = useStore()
+  const { demo, demoError, lock, sessionId, retryDemo } = useStore()
   const data = lock.data ?? demo
   const isDemo = lock.data === null
 
@@ -49,8 +49,8 @@ export default function App() {
             </button>
           </div>
         )}
-        {data && route === 'listings' && <ListingsPage />}
-        {data && route === 'requirements' && <RequirementsPage />}
+        {data && route === 'listings' && <ListingsPage key={`listings-${sessionId}`} />}
+        {data && route === 'requirements' && <RequirementsPage key={`requirements-${sessionId}`} />}
       </main>
 
       <footer className="site-foot">

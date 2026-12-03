@@ -16,6 +16,7 @@ export interface StoreValue {
   demo: RentalData | null
   demoError: string
   lock: LockState
+  sessionId: number
   token: string
   canUnlock: boolean
   unlock: (passphrase: string) => Promise<void>
@@ -40,6 +41,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [demo, setDemo] = useState<RentalData | null>(null)
   const [demoError, setDemoError] = useState('')
   const [lock, setLock] = useState<LockState>(createLockState)
+  const [sessionId, setSessionId] = useState(0)
   const [token, setTokenState] = useState('')
   const [demoAttempt, setDemoAttempt] = useState(0)
   const passphraseRef = useRef('')
@@ -75,6 +77,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // 只有解密成功才把这串口令装进当前会话，失败的口令不能用于后续保存
       passphraseRef.current = passphrase
       sessionRef.current += 1
+      setSessionId(sessionRef.current)
       let data = remote.data
       let restoredDraft = false
       try {
@@ -102,6 +105,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (draft) {
             passphraseRef.current = passphrase
             sessionRef.current += 1
+            setSessionId(sessionRef.current)
             setLock((current) =>
               reduceLock(current, {
                 type: 'UNLOCK_OFFLINE',
@@ -124,6 +128,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const lockNow = useCallback(() => {
     passphraseRef.current = ''
     sessionRef.current += 1
+    setSessionId(sessionRef.current)
     tokenRef.current = ''
     setTokenState('')
     setLock((current) => reduceLock(current, { type: 'LOCK' }))
@@ -204,6 +209,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       demo,
       demoError,
       lock,
+      sessionId,
       token,
       canUnlock,
       unlock,
@@ -218,6 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       demo,
       demoError,
       lock,
+      sessionId,
       token,
       canUnlock,
       unlock,

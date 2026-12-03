@@ -112,6 +112,10 @@ export async function seal(
   const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
   const key = await deriveKey(passphrase, salt, iterations)
   const plaintext = new TextEncoder().encode(JSON.stringify(payload))
+  // 与读取侧共用同一个上限，避免写出去却读不回来
+  if (Math.ceil((plaintext.length + TAG_BITS / 8) / 3) * 4 > MAX_CIPHERTEXT_CHARS) {
+    throw new Error('数据过大，无法加密保存')
+  }
   const ciphertext = await crypto.subtle.encrypt(
     {
       name: 'AES-GCM',
