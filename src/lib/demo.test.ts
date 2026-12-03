@@ -10,4 +10,11 @@ describe('parseDemoData', () => {
     expect(data.listings.length).toBeGreaterThanOrEqual(6)
     expect(data.listings.every((item) => !item.source.url.includes('fang.com'))).toBe(true)
   })
+
+  it('模拟数据不含真实地区、站点与偏好值', () => {
+    const text = readFileSync(resolve(__dirname, '../../data/demo.json'), 'utf8')
+    for (const token of ['福保', '龙岗', '布吉', '横岗', '房天下', 'fang.com', '3000']) {
+      expect(text).not.toContain(token)
+    }
+  })
 })

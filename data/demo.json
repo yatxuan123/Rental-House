@@ -3,9 +3,9 @@
   "updatedAt": "2026-12-03",
   "meta": {
     "target": "示例地铁站（模拟数据，非真实位置）",
-    "budgetMax": 3000,
-    "occupants": "2–3 人整租",
-    "commuteLimitMinutes": 55,
+    "budgetMax": 5200,
+    "occupants": "1 人整租",
+    "commuteLimitMinutes": 35,
     "commuteNote": "这是模拟数据，只用于演示页面结构；通勤时间为示例值。"
   },
   "requirements": [
@@ -21,7 +21,7 @@
       "id": "p0-budget",
       "priority": "P0",
       "name": "月租不超过预算",
-      "standard": "月租 ≤3000 元，物业费另计",
+      "standard": "月租 ≤5200 元，物业费另计",
       "verify": "问清物业费由谁承担",
       "note": ""
     },
@@ -76,7 +76,7 @@
     {
       "id": "p0-commute",
       "priority": "P0",
-      "name": "门到门 ≤55 分钟",
+      "name": "门到门通勤不超过约定上限",
       "standard": "工作日早高峰实测",
       "verify": "地图实测",
       "note": "示例数据，未实测"
@@ -126,7 +126,9 @@
       "location": {
         "address": "示例路 1 号",
         "nearestStation": "示例站",
-        "metroLines": ["示例线"],
+        "metroLines": [
+          "示例线"
+        ],
         "walkToStationMeters": 400,
         "transfer": "示例线直达",
         "stationsToFubao": 8,
@@ -138,17 +140,50 @@
         "url": "https://example.com/listing/demo-001"
       },
       "checks": [
-        { "requirementId": "p0-whole-flat", "status": "match" },
-        { "requirementId": "p0-budget", "status": "match" },
-        { "requirementId": "p0-no-handshake", "status": "match" },
-        { "requirementId": "p0-gas", "status": "match" },
-        { "requirementId": "p0-squat-toilet", "status": "match" },
-        { "requirementId": "p0-bathroom-size", "status": "unknown" },
-        { "requirementId": "p0-balcony-separate", "status": "match" },
-        { "requirementId": "p0-daylight", "status": "match" },
-        { "requirementId": "p0-commute", "status": "match" },
-        { "requirementId": "p1-floor", "status": "match" },
-        { "requirementId": "p1-area", "status": "match" }
+        {
+          "requirementId": "p0-whole-flat",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-budget",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-no-handshake",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-gas",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-squat-toilet",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-bathroom-size",
+          "status": "unknown"
+        },
+        {
+          "requirementId": "p0-balcony-separate",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-daylight",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-commute",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-floor",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-area",
+          "status": "match"
+        }
       ],
       "contactStatus": "contacted",
       "note": "模拟数据：用于演示完整匹配的房源。",
@@ -174,7 +209,10 @@
       "location": {
         "address": "示例路 88 号",
         "nearestStation": "样例站",
-        "metroLines": ["示例线", "示例支线"],
+        "metroLines": [
+          "示例线",
+          "示例支线"
+        ],
         "walkToStationMeters": 220,
         "transfer": "换乘 1 次",
         "stationsToFubao": 10,
@@ -186,14 +224,38 @@
         "url": "https://example.com/listing/demo-002"
       },
       "checks": [
-        { "requirementId": "p0-whole-flat", "status": "match" },
-        { "requirementId": "p0-budget", "status": "match" },
-        { "requirementId": "p0-gas", "status": "mismatch" },
-        { "requirementId": "p0-squat-toilet", "status": "mismatch" },
-        { "requirementId": "p0-daylight", "status": "match" },
-        { "requirementId": "p0-commute", "status": "match" },
-        { "requirementId": "p1-floor", "status": "match" },
-        { "requirementId": "p1-area", "status": "unknown" }
+        {
+          "requirementId": "p0-whole-flat",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-budget",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-gas",
+          "status": "mismatch"
+        },
+        {
+          "requirementId": "p0-squat-toilet",
+          "status": "mismatch"
+        },
+        {
+          "requirementId": "p0-daylight",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-commute",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-floor",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-area",
+          "status": "unknown"
+        }
       ],
       "contactStatus": "rejected",
       "note": "模拟数据：电磁炉且是马桶，作为淘汰示例。",
@@ -219,7 +281,9 @@
       "location": {
         "address": "虚构街 12 号",
         "nearestStation": "虚构站",
-        "metroLines": ["示例线"],
+        "metroLines": [
+          "示例线"
+        ],
         "walkToStationMeters": 850,
         "transfer": "示例线直达",
         "stationsToFubao": 12,
@@ -231,14 +295,38 @@
         "url": "https://example.com/listing/demo-003"
       },
       "checks": [
-        { "requirementId": "p0-whole-flat", "status": "match" },
-        { "requirementId": "p0-budget", "status": "match" },
-        { "requirementId": "p0-squat-toilet", "status": "unknown" },
-        { "requirementId": "p0-balcony-separate", "status": "unknown" },
-        { "requirementId": "p0-daylight", "status": "match" },
-        { "requirementId": "p0-commute", "status": "match" },
-        { "requirementId": "p1-floor", "status": "match" },
-        { "requirementId": "p1-area", "status": "match" }
+        {
+          "requirementId": "p0-whole-flat",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-budget",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-squat-toilet",
+          "status": "unknown"
+        },
+        {
+          "requirementId": "p0-balcony-separate",
+          "status": "unknown"
+        },
+        {
+          "requirementId": "p0-daylight",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-commute",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-floor",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-area",
+          "status": "match"
+        }
       ],
       "contactStatus": "uncontacted",
       "note": "模拟数据：面积大但无电梯，适合演示待确认项。",
@@ -264,7 +352,9 @@
       "location": {
         "address": "演示大道 6 号",
         "nearestStation": "演示站",
-        "metroLines": ["示例线"],
+        "metroLines": [
+          "示例线"
+        ],
         "walkToStationMeters": 300,
         "transfer": "示例线直达",
         "stationsToFubao": 6,
@@ -276,12 +366,30 @@
         "url": "https://example.com/listing/demo-004"
       },
       "checks": [
-        { "requirementId": "p0-whole-flat", "status": "match" },
-        { "requirementId": "p0-budget", "status": "mismatch" },
-        { "requirementId": "p0-gas", "status": "match" },
-        { "requirementId": "p0-squat-toilet", "status": "match" },
-        { "requirementId": "p0-commute", "status": "match" },
-        { "requirementId": "p1-floor", "status": "match" }
+        {
+          "requirementId": "p0-whole-flat",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-budget",
+          "status": "mismatch"
+        },
+        {
+          "requirementId": "p0-gas",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-squat-toilet",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-commute",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-floor",
+          "status": "match"
+        }
       ],
       "contactStatus": "viewingScheduled",
       "note": "模拟数据：超出预算但通勤最短，作为取舍示例。",
@@ -307,7 +415,10 @@
       "location": {
         "address": "样板巷 3 号",
         "nearestStation": "样板站",
-        "metroLines": ["示例线", "示例环线"],
+        "metroLines": [
+          "示例线",
+          "示例环线"
+        ],
         "walkToStationMeters": 600,
         "transfer": "换乘 1 次",
         "stationsToFubao": 15,
@@ -319,13 +430,34 @@
         "url": "https://example.com/listing/demo-005"
       },
       "checks": [
-        { "requirementId": "p0-whole-flat", "status": "match" },
-        { "requirementId": "p0-budget", "status": "match" },
-        { "requirementId": "p0-gas", "status": "unknown" },
-        { "requirementId": "p0-squat-toilet", "status": "unknown" },
-        { "requirementId": "p0-commute", "status": "mismatch" },
-        { "requirementId": "p1-floor", "status": "match" },
-        { "requirementId": "p1-area", "status": "match" }
+        {
+          "requirementId": "p0-whole-flat",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-budget",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-gas",
+          "status": "unknown"
+        },
+        {
+          "requirementId": "p0-squat-toilet",
+          "status": "unknown"
+        },
+        {
+          "requirementId": "p0-commute",
+          "status": "mismatch"
+        },
+        {
+          "requirementId": "p1-floor",
+          "status": "match"
+        },
+        {
+          "requirementId": "p1-area",
+          "status": "match"
+        }
       ],
       "contactStatus": "toiletConfirmed",
       "note": "模拟数据：通勤略超限，用于演示筛选。",
@@ -363,9 +495,18 @@
         "url": "https://example.com/listing/demo-006"
       },
       "checks": [
-        { "requirementId": "p0-whole-flat", "status": "match" },
-        { "requirementId": "p0-budget", "status": "match" },
-        { "requirementId": "p0-commute", "status": "unknown" }
+        {
+          "requirementId": "p0-whole-flat",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-budget",
+          "status": "match"
+        },
+        {
+          "requirementId": "p0-commute",
+          "status": "unknown"
+        }
       ],
       "contactStatus": "uncontacted",
       "note": "模拟数据：缺少通勤信息，用于演示未知状态。",
