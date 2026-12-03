@@ -83,7 +83,8 @@ export function LockBar() {
             type="button"
             className="text-button"
             onClick={() => {
-              setDraftToken(token)
+              // 不把已配置的 Token 回填到输入框，避免在界面上再次暴露
+              setDraftToken('')
               setTokenOpen(true)
             }}
           >

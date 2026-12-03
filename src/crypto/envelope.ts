@@ -10,8 +10,8 @@ export const AAD_DRAFT = 'rental-draft-v1'
 const SALT_BYTES = 16
 const NONCE_BYTES = 12
 const TAG_BITS = 128
-// 40 字节对应 53 个 Base64URL 字符，约 4 MB 上限，足以容纳全部房源，也能挡住超大载荷
-const MAX_CIPHERTEXT_CHARS = 4_000_000
+// GitHub Contents API 对超过 1 MB 的文件返回空 content，因此上限压在 1,000,000 个字符以内
+const MAX_CIPHERTEXT_CHARS = 1_000_000
 
 export interface Envelope {
   formatVersion: 1

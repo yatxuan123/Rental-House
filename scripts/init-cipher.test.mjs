@@ -36,6 +36,12 @@ function run(args) {
   })
 }
 
+function runWithPassFile(input, out, passphrase, dir) {
+  const file = join(dir, `pass-${Math.random().toString(36).slice(2)}.txt`)
+  writeFileSync(file, passphrase)
+  return run(['--in', input, '--out', out, '--passphrase-file', file])
+}
+
 describe('init-cipher', () => {
   it('随机口令模式可往返，且输出不含明文', async () => {
     const dir = workdir()
@@ -44,7 +50,7 @@ describe('init-cipher', () => {
     writeFileSync(input, JSON.stringify(sample()))
     const stdout = run(['--in', input, '--out', out, '--random'])
     expect(stdout).toContain('已写入')
-    expect(stdout).toContain('丢失后旧数据无法恢复')
+    expect(stdout).toContain('口令丢失后，旧数据无法恢复')
 
     const passphrase = stdout.match(/：([A-Za-z0-9_-]{43})\s*$/m)?.[1] ?? ''
     expect(passphrase).toMatch(/^[A-Za-z0-9_-]{43}$/)
@@ -64,7 +70,7 @@ describe('init-cipher', () => {
     writeFileSync(out, 'keep-me')
     let code = 0
     try {
-      run(['--in', input, '--out', out, '--passphrase', 'abc'])
+      runWithPassFile(input, out, 'abc', dir)
     } catch (error) {
       code = error.status
     }
@@ -77,7 +83,7 @@ describe('init-cipher', () => {
     const input = join(dir, 'in.json')
     const out = join(dir, 'out.json')
     writeFileSync(input, JSON.stringify(sample()))
-    run(['--in', input, '--out', out, '--passphrase', 'a b'])
+    runWithPassFile(input, out, 'a b', dir)
     const envelope = JSON.parse(readFileSync(out, 'utf8'))
     const padded = 'ab' + '0'.repeat(30)
     const decrypted = await open(padded, envelope, AAD_DATA)
@@ -91,7 +97,7 @@ describe('init-cipher', () => {
     writeFileSync(input, JSON.stringify({ hello: 'world' }))
     let code = 0
     try {
-      run(['--in', input, '--out', out, '--passphrase', 'abc'])
+      runWithPassFile(input, out, 'abc', dir)
     } catch (error) {
       code = error.status
     }

@@ -71,7 +71,14 @@ describe('envelope', () => {
   })
 
   it('写入侧拒绝超大数据，避免产出读不回的信封', async () => {
-    const huge = { note: 'x'.repeat(3_100_000) }
+    const huge = { note: 'x'.repeat(900_000) }
     await expect(seal('abc', huge, AAD_DATA, fast)).rejects.toThrow('数据过大')
+  })
+
+  it('正常规模的房源数据可以往返', async () => {
+    const payload = { listings: Array.from({ length: 200 }, (_, i) => ({ id: `l${i}`, note: '示例' })) }
+    const env = await seal('abc', payload, AAD_DATA, fast)
+    expect(env.ciphertext.length).toBeLessThan(1_000_000)
+    expect(await open('abc', env, AAD_DATA)).toEqual(payload)
   })
 })

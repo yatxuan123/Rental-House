@@ -128,6 +128,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const message = error instanceof Error ? error.message : '解锁失败'
       if (attemptRef.current !== attempt) return
+      // 任何回到锁定态的变化都换一个 sessionId，让私有页面和弹窗重新挂载
+      passphraseRef.current = ''
+      sessionRef.current += 1
+      setSessionId(sessionRef.current)
       setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
     }
   }, [])
@@ -202,6 +206,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearDraft()
     } catch (error) {
       const message = error instanceof Error ? error.message : '读取失败'
+      passphraseRef.current = ''
+      sessionRef.current += 1
+      setSessionId(sessionRef.current)
       setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
     }
   }, [])

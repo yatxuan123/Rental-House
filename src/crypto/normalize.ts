@@ -21,6 +21,11 @@ function hasLoneSurrogate(value: string): boolean {
   return false
 }
 
+export function passphraseUnits(raw: string): number {
+  if (hasLoneSurrogate(raw)) throw new Error('口令包含无效字符')
+  return Array.from(raw.replace(WHITESPACE, '').replace(ZERO_WIDTH, '')).length
+}
+
 export function normalizePassphrase(raw: string): string {
   if (hasLoneSurrogate(raw)) throw new Error('口令包含无效字符')
   const stripped = raw.replace(WHITESPACE, '').replace(ZERO_WIDTH, '')

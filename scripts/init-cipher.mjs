@@ -1,27 +1,40 @@
 import { readFileSync, openSync, writeSync, closeSync, existsSync } from 'node:fs'
-import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { AAD_DATA, open, seal } from '../src/crypto/envelope.ts'
-import { MIN_PASSPHRASE_UNITS, normalizePassphrase } from '../src/crypto/normalize.ts'
+import { MIN_PASSPHRASE_UNITS, normalizePassphrase, passphraseUnits } from '../src/crypto/normalize.ts'
+import { parseRentalData } from '../src/lib/schema.ts'
+
+const USAGE =
+  '用法：node scripts/init-cipher.mjs --in <json> --out <enc.json> [--random | --passphrase-file <路径>]'
+
+function fail(message) {
+  console.error(message)
+  return 1
+}
 
 function parseArgs(argv) {
   const args = { input: '', output: '', passphrase: '', random: false }
+  const seen = new Set()
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index]
-    const value = argv[index + 1]
-    if (flag === '--in') {
-      args.input = value ?? ''
+    if (seen.has(flag)) throw new Error(`参数重复：${flag}`)
+    seen.add(flag)
+    if (flag === '--in' || flag === '--out' || flag === '--passphrase-file') {
+      const value = argv[index + 1]
+      if (!value || value.startsWith('--')) throw new Error(`${flag} 缺少取值`)
       index += 1
-    } else if (flag === '--out') {
-      args.output = value ?? ''
-      index += 1
-    } else if (flag === '--passphrase') {
-      args.passphrase = value ?? ''
-      index += 1
-    } else if (flag === '--random') {
-      args.random = true
+      if (flag === '--in') args.input = value
+      if (flag === '--out') args.output = value
+      if (flag === '--passphrase-file') args.passphrase = readFileSync(value, 'utf8').trim()
+      continue
     }
+    if (flag === '--random') {
+      args.random = true
+      continue
+    }
+    throw new Error(`未知参数：${flag}`)
   }
+  if (args.random && args.passphrase) throw new Error('--random 与 --passphrase-file 不能同时使用')
   return args
 }
 
@@ -33,42 +46,73 @@ function randomPassphrase() {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+// 关闭终端回显，避免口令显示在屏幕上
+function readSecret(prompt) {
+  return new Promise((resolve, reject) => {
+    stdout.write(prompt)
+    const wasRaw = stdin.isRaw
+    const wasFlowing = stdin.isPaused()
+    stdin.setRawMode(true)
+    stdin.resume()
+    stdin.setEncoding('utf8')
+    let value = ''
+    const finish = (result, error) => {
+      stdin.removeListener('data', onData)
+      stdin.setRawMode(wasRaw)
+      if (wasFlowing) stdin.pause()
+      stdout.write('\n')
+      if (error) reject(error)
+      else resolve(result)
+    }
+    const onData = (chunk) => {
+      for (const char of chunk) {
+        if (char === '\u0003') return finish(null, new Error('已取消'))
+        if (char === '\r' || char === '\n') return finish(value)
+        if (char === '\u007f' || char === '\b') {
+          value = Array.from(value).slice(0, -1).join('')
+          continue
+        }
+        value += char
+      }
+    }
+    stdin.on('data', onData)
+  })
+}
+
 async function askPassphrase() {
-  const rl = createInterface({ input: stdin, output: stdout, terminal: true })
-  try {
-    const first = await rl.question('解锁口令（手动输入，留空则自动生成）：')
-    if (!first) return ''
-    const second = await rl.question('再输入一次确认：')
-    if (first !== second) throw new Error('两次输入不一致')
-    return first
-  } finally {
-    rl.close()
-  }
+  const first = await readSecret('解锁口令（手动输入，留空则自动生成）：')
+  if (!first) return ''
+  const second = await readSecret('再输入一次确认：')
+  if (first !== second) throw new Error('两次输入不一致')
+  return first
 }
 
 export async function main(argv = process.argv.slice(2)) {
-  const args = parseArgs(argv)
-  if (!args.input || !args.output) {
-    console.error(
-      '用法：node scripts/init-cipher.mjs --in <json> --out <enc.json> [--random | --passphrase <口令>]',
-    )
+  let args
+  try {
+    args = parseArgs(argv)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : '参数错误')
+    console.error(USAGE)
     return 2
   }
-  if (existsSync(args.output)) {
-    console.error(`目标文件已存在，不会覆盖：${args.output}`)
-    return 1
+  if (!args.input || !args.output) {
+    console.error(USAGE)
+    return 2
   }
+  if (existsSync(args.output)) return fail(`目标文件已存在，不会覆盖：${args.output}`)
 
   let payload
   try {
     payload = JSON.parse(readFileSync(args.input, 'utf8'))
   } catch {
-    console.error('输入文件不是合法 JSON')
-    return 1
+    return fail('输入文件不是合法 JSON')
   }
-  if (!payload || typeof payload !== 'object' || !Array.isArray(payload.listings)) {
-    console.error('输入文件缺少 listings 数组，疑似不是租房数据')
-    return 1
+  try {
+    // 用网页端同一套校验，避免迁移出网页读不了的数据
+    parseRentalData(payload, '输入数据')
+  } catch (error) {
+    return fail(`输入数据未通过校验：${error instanceof Error ? error.message : '未知错误'}`)
   }
 
   let passphrase = args.passphrase
@@ -84,12 +128,20 @@ export async function main(argv = process.argv.slice(2)) {
     }
   }
 
-  const manualUnits = Array.from(passphrase).length
-  normalizePassphrase(passphrase)
+  let units
+  try {
+    normalizePassphrase(passphrase)
+    units = passphraseUnits(passphrase)
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : '口令无效')
+  }
+
   const envelope = await seal(passphrase, payload, AAD_DATA)
-  if (JSON.stringify(await open(passphrase, envelope, AAD_DATA)) !== JSON.stringify(payload)) {
-    console.error('回读校验失败，未写入任何文件')
-    return 1
+  const roundTrip = await open(passphrase, envelope, AAD_DATA)
+  try {
+    parseRentalData(roundTrip, '回读数据')
+  } catch {
+    return fail('回读校验失败，未写入任何文件')
   }
 
   const fd = openSync(args.output, 'wx')
@@ -100,11 +152,13 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   console.log(`已写入 ${args.output}`)
-  console.log(`格式 v${envelope.formatVersion}，PBKDF2 ${envelope.kdf.iterations} 次迭代`)
+  console.log(`格式 v${envelope.formatVersion}，PBKDF2 ${envelope.kdf.iterations} 次迭代，密文 ${envelope.ciphertext.length} 字符`)
   if (generated) {
-    console.log(`自动生成的口令（请立即存入密码管理器，丢失后旧数据无法恢复）：${generated}`)
-  } else if (manualUnits < MIN_PASSPHRASE_UNITS) {
-    console.log('提示：手动口令会补 0 到 32 字符，补零不增加安全性，建议改用随机口令或更长的口令。')
+    // 口令只在这里输出一次；这是本机终端，不写日志文件
+    console.log(`自动生成的口令：${generated}`)
+    console.log('请立即存入密码管理器。口令丢失后，旧数据无法恢复。')
+  } else if (units < MIN_PASSPHRASE_UNITS) {
+    console.log(`提示：口令归一后只有 ${units} 个字符，会被补 0 到 32；补零不增加安全性，建议改用随机口令或更长的口令。`)
   }
   return 0
 }
