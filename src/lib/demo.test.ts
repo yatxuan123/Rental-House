@@ -17,4 +17,25 @@ describe('parseDemoData', () => {
       expect(text).not.toContain(token)
     }
   })
+
+  it('核对结果与模拟数据自己的预算和通勤上限一致', () => {
+    const raw = JSON.parse(readFileSync(resolve(__dirname, '../../data/demo.json'), 'utf8'))
+    const data = parseDemoData(raw)
+    const status = (listing: (typeof data.listings)[number], id: string) =>
+      listing.checks.find((check) => check.requirementId === id)?.status ?? 'unknown'
+
+    for (const listing of data.listings) {
+      if (listing.checks.some((check) => check.requirementId === 'p0-budget')) {
+        expect(status(listing, 'p0-budget')).toBe(
+          listing.rent <= data.meta.budgetMax ? 'match' : 'mismatch',
+        )
+      }
+      if (listing.checks.some((check) => check.requirementId === 'p0-commute')) {
+        const minutes = listing.location.commuteEstimateMinutes
+        const expected =
+          minutes === null ? 'unknown' : minutes <= data.meta.commuteLimitMinutes ? 'match' : 'mismatch'
+        expect(status(listing, 'p0-commute')).toBe(expected)
+      }
+    }
+  })
 })

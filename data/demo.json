@@ -174,7 +174,7 @@
         },
         {
           "requirementId": "p0-commute",
-          "status": "match"
+          "status": "mismatch"
         },
         {
           "requirementId": "p1-floor",
@@ -246,7 +246,7 @@
         },
         {
           "requirementId": "p0-commute",
-          "status": "match"
+          "status": "mismatch"
         },
         {
           "requirementId": "p1-floor",
@@ -317,7 +317,7 @@
         },
         {
           "requirementId": "p0-commute",
-          "status": "match"
+          "status": "mismatch"
         },
         {
           "requirementId": "p1-floor",
@@ -372,7 +372,7 @@
         },
         {
           "requirementId": "p0-budget",
-          "status": "mismatch"
+          "status": "match"
         },
         {
           "requirementId": "p0-gas",
@@ -392,7 +392,7 @@
         }
       ],
       "contactStatus": "viewingScheduled",
-      "note": "模拟数据：超出预算但通勤最短，作为取舍示例。",
+      "note": "模拟数据：预算内且通勤最短，作为各项匹配的示例。",
       "createdAt": "2026-12-03",
       "updatedAt": "2026-12-03"
     },
@@ -460,7 +460,7 @@
         }
       ],
       "contactStatus": "toiletConfirmed",
-      "note": "模拟数据：通勤略超限，用于演示筛选。",
+      "note": "模拟数据：通勤超过上限，用于演示筛选。",
       "createdAt": "2026-12-03",
       "updatedAt": "2026-12-03"
     },
