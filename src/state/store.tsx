@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import type { RentalData } from '../types'
 import { loadDemoSnapshot } from '../lib/demo'
 import {
-  RemoteAuthError,
   RemoteConflictError,
   loadEncryptedRemote,
   saveEncryptedRemote,

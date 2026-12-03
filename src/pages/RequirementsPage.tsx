@@ -22,7 +22,9 @@ const PRIORITY_HINT: Record<Priority, string> = {
 }
 
 export function RequirementsPage() {
-  const { data, update } = useStore()
+  const { demo, lock, update } = useStore()
+  const data = lock.data ?? demo
+  const readOnly = lock.data === null
   const [editing, setEditing] = useState<Requirement | null>(null)
   const [creating, setCreating] = useState<Priority | null>(null)
   const [deleting, setDeleting] = useState<Requirement | null>(null)
@@ -94,9 +96,11 @@ export function RequirementsPage() {
               </h3>
               <div className="group-tools">
                 <span className="group-hint">{PRIORITY_HINT[priority]}</span>
-                <button type="button" className="text-button" onClick={() => setCreating(priority)}>
-                  添加
-                </button>
+                {!readOnly && (
+                  <button type="button" className="text-button" onClick={() => setCreating(priority)}>
+                    添加
+                  </button>
+                )}
               </div>
             </header>
             <ul className="req-list">
@@ -108,18 +112,20 @@ export function RequirementsPage() {
                     {req.verify && <p className="req-verify">核验：{req.verify}</p>}
                     {req.note && <p className="req-note">{req.note}</p>}
                   </div>
-                  <div className="req-actions">
-                    <button type="button" className="text-button" onClick={() => setEditing(req)}>
-                      编辑
-                    </button>
-                    <button
-                      type="button"
-                      className="text-button danger-text"
-                      onClick={() => setDeleting(req)}
-                    >
-                      删除
-                    </button>
-                  </div>
+                  {!readOnly && (
+                    <div className="req-actions">
+                      <button type="button" className="text-button" onClick={() => setEditing(req)}>
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button danger-text"
+                        onClick={() => setDeleting(req)}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

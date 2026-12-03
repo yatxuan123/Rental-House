@@ -1,0 +1,150 @@
+import { useState } from 'react'
+import { Modal } from './Modal'
+import { useStore } from '../state/store'
+
+export function LockBar() {
+  const { lock, token, canUnlock, unlock, lockNow, save, reload, setToken } = useStore()
+  const [passphrase, setPassphrase] = useState('')
+  const [tokenOpen, setTokenOpen] = useState(false)
+  const [draftToken, setDraftToken] = useState(token)
+  const [error, setError] = useState('')
+
+  const unlocked = lock.data !== null
+  const statusClass =
+    lock.phase === 'locked-error'
+      ? 'error'
+      : lock.phase === 'unlocking'
+        ? 'busy'
+        : lock.dirty
+          ? 'dirty'
+          : 'ok'
+
+  const submit = async () => {
+    if (!passphrase.trim()) {
+      setError('请输入解锁口令')
+      return
+    }
+    setError('')
+    await unlock(passphrase)
+    setPassphrase('')
+  }
+
+  return (
+    <div className={`sync-bar ${statusClass}`} role="status">
+      <span className="sync-dot" aria-hidden="true" />
+      <span className="sync-message">
+        {lock.phase === 'demo' && '模拟数据 · 输入解锁口令后可查看真实房源'}
+        {lock.phase === 'unlocking' && '正在读取并解密…'}
+        {lock.phase === 'unlocked' && (lock.message || `已解锁 v${lock.data?.version ?? 0}`)}
+        {lock.phase === 'offline' && '离线草稿，未核对远端'}
+        {lock.phase === 'conflict' && `保存冲突：${lock.message}`}
+        {lock.phase === 'locked-error' && lock.message}
+      </span>
+
+      {!unlocked ? (
+        <span className="unlock-form">
+          <input
+            type="password"
+            value={passphrase}
+            autoComplete="off"
+            placeholder="解锁口令"
+            disabled={!canUnlock}
+            aria-label="解锁口令"
+            onChange={(event) => setPassphrase(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void submit()
+            }}
+          />
+          <button
+            type="button"
+            className="button primary compact-button"
+            disabled={!canUnlock || lock.phase === 'unlocking'}
+            onClick={() => void submit()}
+          >
+            解锁
+          </button>
+        </span>
+      ) : (
+        <span className="sync-actions">
+          <button type="button" className="text-button" onClick={() => void reload()}>
+            读取最新
+          </button>
+          <button type="button" className="text-button" onClick={() => setTokenOpen(true)}>
+            {token ? 'Token 已配置' : '配置 Token'}
+          </button>
+          <button
+            type="button"
+            className="text-button strong"
+            disabled={!token.trim() || lock.phase === 'unlocking'}
+            onClick={() => void save()}
+            title={token.trim() ? undefined : '需要先配置 GitHub Token'}
+          >
+            保存到 GitHub
+          </button>
+          <button type="button" className="text-button" onClick={lockNow}>
+            锁定
+          </button>
+        </span>
+      )}
+
+      {!canUnlock && (
+        <span className="hint warn-text">当前连接不是 HTTPS，浏览器不提供加密能力，请通过 HTTPS 访问后再解锁。</span>
+      )}
+      {error && <span className="hint warn-text">{error}</span>}
+
+      {tokenOpen && (
+        <Modal
+          title="GitHub Token"
+          onClose={() => setTokenOpen(false)}
+          footer={
+            <>
+              <button type="button" className="button ghost" onClick={() => setTokenOpen(false)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="button danger"
+                onClick={() => {
+                  setToken('')
+                  setDraftToken('')
+                }}
+              >
+                清除 Token
+              </button>
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  setToken(draftToken.trim())
+                  setTokenOpen(false)
+                }}
+              >
+                使用此 Token
+              </button>
+            </>
+          }
+        >
+          <p className="hint">
+            Token 只保留在这个页面内存中，刷新或锁定后需要重新输入；它只用于把加密后的数据写入
+            <code> yatxuan123/Rental-House </code>
+            的 <code>data/rental.enc.json</code>。建议使用仅授权该仓库 Contents 读写权限的 fine-grained
+            Token。
+          </p>
+          <label className="field">
+            <span>Personal Access Token</span>
+            <input
+              type="password"
+              value={draftToken}
+              autoComplete="off"
+              placeholder="github_pat_..."
+              onChange={(event) => setDraftToken(event.target.value)}
+            />
+          </label>
+          <p className={`hint ${token ? 'ok-text' : ''}`}>
+            {token ? '当前已配置 Token。' : '当前未配置 Token，可以浏览和本地修改，但不能保存。'}
+          </p>
+        </Modal>
+      )}
+    </div>
+  )
+}

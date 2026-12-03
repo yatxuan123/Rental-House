@@ -1,12 +1,14 @@
 import { useRoute } from './lib/router'
 import { useStore } from './state/store'
-import { SyncBar } from './components/SyncBar'
+import { LockBar } from './components/LockBar'
 import { ListingsPage } from './pages/ListingsPage'
 import { RequirementsPage } from './pages/RequirementsPage'
 
 export default function App() {
   const [route] = useRoute()
-  const { data, sync, retryLoad } = useStore()
+  const { demo, demoError, lock, retryDemo } = useStore()
+  const data = lock.data ?? demo
+  const isDemo = lock.data === null
 
   return (
     <div className="app">
@@ -28,15 +30,21 @@ export default function App() {
         </nav>
       </header>
 
-      <SyncBar />
+      <LockBar />
+
+      {isDemo && (
+        <p className="mode-banner" role="note">
+          当前显示模拟数据，未包含任何真实房源
+        </p>
+      )}
 
       <main className="main">
-        {!data && sync.status === 'loading' && <p className="loading">正在读取房源数据…</p>}
-        {!data && sync.status === 'error' && (
+        {!data && !demoError && <p className="loading">正在读取模拟数据…</p>}
+        {!data && demoError && (
           <div className="load-error">
-            <h2>数据读取失败</h2>
-            <p>{sync.message}</p>
-            <button type="button" className="button primary" onClick={retryLoad}>
+            <h2>模拟数据读取失败</h2>
+            <p>{demoError}</p>
+            <button type="button" className="button primary" onClick={retryDemo}>
               重试
             </button>
           </div>
@@ -47,9 +55,9 @@ export default function App() {
 
       <footer className="site-foot">
         <p>
-          数据文件 <code>data/rental.json</code> · 房源来自公开平台挂牌信息，价格与状态可能变动，签约前请以现场为准。
+          解锁前只展示 <code>data/demo.json</code> 的模拟数据；真实数据以加密文件存放在仓库，需口令在本地解密。
         </p>
-        <p>通勤时间为站序估算，未实地实测。</p>
+        <p>房源来自公开平台挂牌信息，价格与状态可能变动，签约前请以现场为准；通勤时间为估算，未实地实测。</p>
       </footer>
     </div>
   )

@@ -24,7 +24,9 @@ const SORT_LABELS: Record<SortKey, string> = {
 }
 
 export function ListingsPage() {
-  const { data, update } = useStore()
+  const { demo, lock, update } = useStore()
+  const data = lock.data ?? demo
+  const readOnly = lock.data === null
   const [areaFilter, setAreaFilter] = useState('all')
   const [elevatorFilter, setElevatorFilter] = useState<ElevatorFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -190,7 +192,13 @@ export function ListingsPage() {
         <div className="filter-result">
           {visible.length} / {data.listings.length} 套
         </div>
-        <button type="button" className="button primary compact-button" onClick={() => setEditing(emptyListing(data))}>
+        <button
+          type="button"
+          className="button primary compact-button"
+          disabled={readOnly}
+          title={readOnly ? '解锁后才能新增房源' : undefined}
+          onClick={() => setEditing(emptyListing(data))}
+        >
           新增房源
         </button>
       </section>
@@ -204,6 +212,7 @@ export function ListingsPage() {
               key={listing.id}
               listing={listing}
               data={data}
+              readOnly={readOnly}
               onEdit={setEditing}
               onDelete={setDeleting}
               onStatusChange={changeStatus}

@@ -25,12 +25,20 @@ function CheckRow({ label, status }: { label: string; status: 'match' | 'mismatc
 interface ListingCardProps {
   listing: Listing
   data: RentalData
+  readOnly?: boolean
   onEdit: (listing: Listing) => void
   onDelete: (listing: Listing) => void
   onStatusChange: (listing: Listing, status: ContactStatus) => void
 }
 
-export function ListingCard({ listing, data, onEdit, onDelete, onStatusChange }: ListingCardProps) {
+export function ListingCard({
+  listing,
+  data,
+  readOnly = false,
+  onEdit,
+  onDelete,
+  onStatusChange,
+}: ListingCardProps) {
   const groups = requirementsByPriority(data)
   const p0 = groups.get('P0') ?? []
   const rest = [...(groups.get('P1') ?? []), ...(groups.get('P2') ?? []), ...(groups.get('P3') ?? [])]
@@ -145,6 +153,7 @@ export function ListingCard({ listing, data, onEdit, onDelete, onStatusChange }:
           <span>联系状态</span>
           <select
             value={listing.contactStatus}
+            disabled={readOnly}
             onChange={(event) => onStatusChange(listing, event.target.value as ContactStatus)}
           >
             {(Object.keys(CONTACT_LABELS) as ContactStatus[]).map((status) => (
@@ -154,14 +163,16 @@ export function ListingCard({ listing, data, onEdit, onDelete, onStatusChange }:
             ))}
           </select>
         </label>
-        <div className="card-actions">
-          <button type="button" className="text-button" onClick={() => onEdit(listing)}>
-            编辑
-          </button>
-          <button type="button" className="text-button danger-text" onClick={() => onDelete(listing)}>
-            删除
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="card-actions">
+            <button type="button" className="text-button" onClick={() => onEdit(listing)}>
+              编辑
+            </button>
+            <button type="button" className="text-button danger-text" onClick={() => onDelete(listing)}>
+              删除
+            </button>
+          </div>
+        )}
       </footer>
     </article>
   )
