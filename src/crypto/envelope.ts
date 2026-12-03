@@ -3,11 +3,15 @@ import { normalizePassphrase } from './normalize'
 export const DEFAULT_ITERATIONS = 600000
 export const MIN_ITERATIONS = 100000
 export const MAX_ITERATIONS = 2000000
-export const AAD_DATA = 'rental-data-v1'
+// AAD 绑定具体数据集，避免同一口令下把别的项目的信封换进来
+const DATASET_ID = 'Rental-House/data/rental.enc.json'
+export const AAD_DATA = `rental-data-v1:${DATASET_ID}`
 export const AAD_DRAFT = 'rental-draft-v1'
 const SALT_BYTES = 16
 const NONCE_BYTES = 12
 const TAG_BITS = 128
+// 40 字节对应 53 个 Base64URL 字符，约 4 MB 上限，足以容纳全部房源，也能挡住超大载荷
+const MAX_CIPHERTEXT_CHARS = 4_000_000
 
 export interface Envelope {
   formatVersion: 1
@@ -50,6 +54,11 @@ export function parseEnvelope(raw: unknown): Envelope {
   if (typeof raw.ciphertext !== 'string' || raw.ciphertext.length === 0) {
     throw new Error('格式无效：缺少密文')
   }
+
+  if (raw.ciphertext.length > MAX_CIPHERTEXT_CHARS) throw new Error('格式无效：密文过长')
+  if (kdf.salt.length !== 22) throw new Error('格式无效：长度不符')
+  if (raw.nonce.length !== 16) throw new Error('格式无效：长度不符')
+  if (raw.ciphertext.length <= 22) throw new Error('格式无效：密文过短')
 
   let salt: Uint8Array
   let nonce: Uint8Array

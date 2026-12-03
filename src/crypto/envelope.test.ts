@@ -52,4 +52,21 @@ describe('envelope', () => {
   it('formatVersion 不是 1 时拒绝', () => {
     expect(() => parseEnvelope({ formatVersion: 2 })).toThrow('不支持的数据格式')
   })
+
+  it('超长密文在解码前被拒绝', () => {
+    expect(() =>
+      parseEnvelope({
+        formatVersion: 1,
+        kdf: { name: 'PBKDF2-SHA-256', iterations: fast, salt: 'A'.repeat(22) },
+        nonce: 'A'.repeat(16),
+        ciphertext: 'A'.repeat(4_000_001),
+      }),
+    ).toThrow('密文过长')
+  })
+
+  it('AAD 绑定数据集标识，跨数据集信封不可解', async () => {
+    const env = await seal('abc', { x: 1 }, AAD_DATA, fast)
+    expect(AAD_DATA).toContain('Rental-House')
+    await expect(open('abc', env, 'rental-data-v1')).rejects.toThrow('口令错误或数据已损坏')
+  })
 })
