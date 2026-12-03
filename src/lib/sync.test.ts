@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest'
+import type { RentalData } from '../types'
+import { seal, AAD_DATA } from '../crypto/envelope'
+import {
+  RemoteAuthError,
+  RemoteConflictError,
+  loadEncryptedRemote,
+  saveEncryptedRemote,
+} from './sync'
+
+const remoteUrl = 'https://raw.githubusercontent.com/owner/repo/main/data/rental.enc.json'
+const fastIterations = 100000
+
+function data(version = 5): RentalData {
+  return {
+    version,
+    updatedAt: '2026-12-03',
+    meta: {
+      target: '示例站',
+      budgetMax: 3000,
+      occupants: '2 人',
+      commuteLimitMinutes: 55,
+      commuteNote: '',
+    },
+    requirements: [],
+    listings: [
+      {
+        id: 'l1',
+        title: '示例花园',
+        community: '示例花园',
+        district: '',
+        area: '',
+        rent: 2000,
+        layout: '2室1厅',
+        sizeSqm: 60,
+        floor: '',
+        totalFloors: null,
+        hasElevator: true,
+        facing: '',
+        gas: 'undetermined',
+        toilet: 'undetermined',
+        balcony: 'undetermined',
+        location: {
+          address: '',
+          nearestStation: '',
+          metroLines: [],
+          walkToStationMeters: null,
+          transfer: '',
+          stationsToFubao: null,
+          commuteEstimateMinutes: null,
+          commuteVerified: false,
+        },
+        source: { platform: '', url: '' },
+        checks: [],
+        contactStatus: 'uncontacted',
+        note: '',
+        createdAt: '',
+        updatedAt: '',
+      },
+    ],
+  }
+}
+
+function contentsResponse(sha: string, plain: RentalData, envelope: unknown) {
+  const encoded = (() => {
+    const bytes = new TextEncoder().encode(JSON.stringify(envelope))
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary)
+  })()
+  return new Response(JSON.stringify({ sha, content: encoded }), { status: 200 })
+}
+
+describe('loadEncryptedRemote', () => {
+  it('读取后返回解密数据与 sha', async () => {
+    const plain = data()
+    const envelope = await seal('abc', plain, AAD_DATA, fastIterations)
+    const fetchImpl = (async () =>
+      contentsResponse('sha-1', plain, envelope)) as unknown as typeof fetch
+    const result = await loadEncryptedRemote('abc', { remoteUrl, fetchImpl })
+    expect(result.sha).toBe('sha-1')
+    expect(result.data.listings[0].title).toBe('示例花园')
+  })
+
+  it('口令错误时抛出可识别错误', async () => {
+    const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
+    const fetchImpl = (async () =>
+      contentsResponse('sha-1', data(), envelope)) as unknown as typeof fetch
+    await expect(loadEncryptedRemote('wrong', { remoteUrl, fetchImpl })).rejects.toThrow(
+      '口令错误或数据已损坏',
+    )
+  })
+})
+
+describe('saveEncryptedRemote', () => {
+  it('没有 Token 时抛出 RemoteAuthError', async () => {
+    await expect(
+      saveEncryptedRemote('abc', data(), '  ', { remoteUrl, expectedSha: 'sha-1' }),
+    ).rejects.toBeInstanceOf(RemoteAuthError)
+  })
+
+  it('sha 不一致抛 RemoteConflictError 且不发 PUT', async () => {
+    let putCount = 0
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') putCount += 1
+      return contentsResponse('sha-remote', data(), {})
+    }) as unknown as typeof fetch
+    await expect(
+      saveEncryptedRemote('abc', data(6), 'token', {
+        remoteUrl,
+        fetchImpl,
+        expectedSha: 'sha-local',
+      }),
+    ).rejects.toBeInstanceOf(RemoteConflictError)
+    expect(putCount).toBe(0)
+  })
+
+  it('保存提交体解码后是信封，不含明文', async () => {
+    let sent: string | null = null
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (!init || init.method !== 'PUT') {
+        const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
+        return contentsResponse('sha-1', data(), envelope)
+      }
+      sent = String(init.body)
+      return new Response(JSON.stringify({ content: { sha: 'sha-2' } }), { status: 200 })
+    }) as unknown as typeof fetch
+
+    const result = await saveEncryptedRemote('abc', data(6), 'token', {
+      remoteUrl,
+      fetchImpl,
+      expectedSha: 'sha-1',
+    })
+    expect(result).toEqual({ sha: 'sha-2', version: 6 })
+    const body = JSON.parse(sent ?? '{}')
+    const decoded = new TextDecoder().decode(
+      Uint8Array.from(atob(body.content), (c) => c.charCodeAt(0)),
+    )
+    expect(decoded).toContain('ciphertext')
+    expect(decoded).not.toContain('示例花园')
+  })
+
+  it('PUT 返回 409 时抛 RemoteConflictError', async () => {
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return new Response(JSON.stringify({ message: 'conflict' }), { status: 409 })
+      }
+      const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
+      return contentsResponse('sha-1', data(), envelope)
+    }) as unknown as typeof fetch
+    await expect(
+      saveEncryptedRemote('abc', data(6), 'token', { remoteUrl, fetchImpl, expectedSha: 'sha-1' }),
+    ).rejects.toBeInstanceOf(RemoteConflictError)
+  })
+
+  it('Token 无效抛 RemoteAuthError', async () => {
+    const fetchImpl = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch
+    await expect(
+      saveEncryptedRemote('abc', data(6), 'token', { remoteUrl, fetchImpl, expectedSha: 'sha-1' }),
+    ).rejects.toBeInstanceOf(RemoteAuthError)
+  })
+})
