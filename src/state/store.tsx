@@ -5,6 +5,7 @@ import { loadDemoSnapshot } from '../lib/demo'
 import {
   RemoteConflictError,
   RemoteUnavailableError,
+  createEncryptedRemote,
   loadEncryptedRemote,
   saveEncryptedRemote,
 } from '../lib/sync'
@@ -20,12 +21,18 @@ export interface StoreValue {
   token: string
   canUnlock: boolean
   unlock: (passphrase: string) => Promise<void>
+  bootstrap: (passphrase: string, data: RentalData, token: string) => Promise<BootstrapResult>
   lockNow: () => void
   update: (mutate: (data: RentalData) => RentalData) => void
   save: () => Promise<boolean>
   reload: () => Promise<void>
   setToken: (token: string) => void
   retryDemo: () => void
+}
+
+export interface BootstrapResult {
+  ok: boolean
+  message: string
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -165,6 +172,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const bootstrap = useCallback(
+    async (passphrase: string, data: RentalData, token: string): Promise<BootstrapResult> => {
+      // 已解锁时不允许再创建，避免拿另一份数据覆盖当前会话的基线
+      if (lockRef.current.data) return { ok: false, message: '当前已解锁，请先锁定再创建' }
+      const attempt = attemptRef.current + 1
+      attemptRef.current = attempt
+      const requestSeq = lockRef.current.requestSeq + 1
+      setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
+      try {
+        const result = await createEncryptedRemote(passphrase, data, token)
+        if (attemptRef.current !== attempt) return { ok: false, message: '创建已取消' }
+        passphraseRef.current = passphrase
+        tokenRef.current = token.trim()
+        setTokenState(token.trim())
+        sessionRef.current += 1
+        setSessionId(sessionRef.current)
+        enqueueDraft(() => clearDraft())
+        setLock((current) =>
+          reduceLock(current, { type: 'UNLOCK_OK', data, sha: result.sha, requestSeq }),
+        )
+        return { ok: true, message: '' }
+      } catch (error) {
+        if (attemptRef.current !== attempt) return { ok: false, message: '创建已取消' }
+        const message = error instanceof Error ? error.message : '创建失败'
+        passphraseRef.current = ''
+        sessionRef.current += 1
+        setSessionId(sessionRef.current)
+        setLock((current) => reduceLock(current, { type: 'UNLOCK_FAIL', message, requestSeq }))
+        return { ok: false, message }
+      }
+    },
+    [enqueueDraft],
+  )
+
   const lockNow = useCallback(() => {
     passphraseRef.current = ''
     sessionRef.current += 1
@@ -276,6 +317,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       token,
       canUnlock,
       unlock,
+      bootstrap,
       lockNow,
       update,
       save,
@@ -291,6 +333,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       token,
       canUnlock,
       unlock,
+      bootstrap,
       lockNow,
       update,
       save,

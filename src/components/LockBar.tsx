@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BootstrapDialog } from './BootstrapDialog'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Modal } from './Modal'
 import { useStore } from '../state/store'
@@ -10,6 +11,7 @@ export function LockBar() {
   const [draftToken, setDraftToken] = useState(token)
   const [confirmLockOpen, setConfirmLockOpen] = useState(false)
   const [confirmReloadOpen, setConfirmReloadOpen] = useState(false)
+  const [bootstrapOpen, setBootstrapOpen] = useState(false)
   const [error, setError] = useState('')
 
   const unlocked = lock.data !== null
@@ -20,6 +22,7 @@ export function LockBar() {
       setTokenOpen(false)
       setConfirmLockOpen(false)
       setConfirmReloadOpen(false)
+      setBootstrapOpen(false)
       setDraftToken('')
       setPassphrase('')
     }
@@ -82,6 +85,16 @@ export function LockBar() {
               onClick={() => void submit()}
             >
               解锁
+            </button>
+          )}
+          {lock.phase !== 'unlocking' && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={!canUnlock}
+              onClick={() => setBootstrapOpen(true)}
+            >
+              首次创建
             </button>
           )}
         </span>
@@ -166,6 +179,8 @@ export function LockBar() {
           }}
         />
       )}
+
+      {bootstrapOpen && <BootstrapDialog onClose={() => setBootstrapOpen(false)} />}
 
       {tokenOpen && (
         <Modal
