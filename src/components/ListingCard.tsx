@@ -1,8 +1,16 @@
-import type { ContactStatus, Listing, RentalData } from '../types'
+import { useRef, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import type { ContactStatus, Listing, RentalData, TriState } from '../types'
 import { CHECK_LABELS, CONTACT_LABELS } from '../types'
 import { checkStatus, commuteLabel, p0Mismatches, requirementsByPriority, walkLabel } from '../lib/query'
 
 const TRI_LABELS = { yes: '有', no: '无', undetermined: '待确认' } as const
+
+type Tone = 'good' | 'warn' | 'bad'
+
+function triTone(value: TriState): Tone {
+  return value === 'yes' ? 'good' : value === 'no' ? 'bad' : 'warn'
+}
 
 function StatusMark({ status }: { status: 'match' | 'mismatch' | 'unknown' }) {
   return (
@@ -19,6 +27,15 @@ function CheckRow({ label, status }: { label: string; status: 'match' | 'mismatc
       <span className="check-label">{label}</span>
       <span className="check-status">{CHECK_LABELS[status]}</span>
     </li>
+  )
+}
+
+function Feature({ tone, children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span className={`feature ${tone ? `tone-${tone}` : ''}`}>
+      {tone && <i className="feature-dot" aria-hidden="true" />}
+      {children}
+    </span>
   )
 }
 
@@ -43,24 +60,55 @@ export function ListingCard({
   const p0 = groups.get('P0') ?? []
   const rest = [...(groups.get('P1') ?? []), ...(groups.get('P2') ?? []), ...(groups.get('P3') ?? [])]
   const blockers = p0Mismatches(listing, data)
+  const p0Match = p0.filter((req) => checkStatus(listing, req.id) === 'match').length
+  const p0Unknown = p0.filter((req) => checkStatus(listing, req.id) === 'unknown').length
+  const verdict =
+    blockers.length > 0
+      ? { label: `${blockers.length} 项 P0 不符合`, tone: 'bad' as const }
+      : p0Unknown > 0
+        ? { label: `${p0Unknown} 项 P0 待确认`, tone: 'warn' as const }
+        : { label: 'P0 全通过', tone: 'good' as const }
   const location = listing.location
+  const elevator = listing.hasElevator === true ? '有电梯' : listing.hasElevator === false ? '无电梯' : '电梯待确认'
+  const elevatorTone: Tone =
+    listing.hasElevator === true ? 'good' : listing.hasElevator === false ? 'bad' : 'warn'
+
+  const p0DetailsRef = useRef<HTMLDetailsElement>(null)
+  const [p0Open, setP0Open] = useState(false)
+  const [restOpen, setRestOpen] = useState(false)
+
+  // 整卡点击只是鼠标用户的快捷方式；键盘用户仍通过 summary 操作
+  const handleCardClick = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    if (
+      target.closest(
+        'a, button, input, select, textarea, summary, label, .more-checks, .blockers, .note, .listing-foot',
+      )
+    ) {
+      return
+    }
+    if (window.getSelection()?.toString()) return
+    const details = p0DetailsRef.current
+    if (details) details.open = !details.open
+  }
 
   return (
-    <article className={`listing-card status-${listing.contactStatus}`}>
+    <article className={`listing-card status-${listing.contactStatus}`} onClick={handleCardClick}>
       <header className="listing-head">
-        <div>
-          <h3>
-            {listing.community || listing.title}
+        <div className="listing-id">
+          <div className="listing-tags">
+            <span className={`verdict verdict-${verdict.tone}`}>{verdict.label}</span>
+            <span className={`contact-chip contact-${listing.contactStatus}`}>
+              {CONTACT_LABELS[listing.contactStatus]}
+            </span>
             <span className="area-chip">
               {listing.district} · {listing.area || '区域待确认'}
             </span>
-          </h3>
+          </div>
+          <h3>{listing.community || listing.title}</h3>
           <p className="listing-sub">
-            {listing.layout} · {listing.sizeSqm ? `${listing.sizeSqm}㎡` : '面积待确认'} ·{' '}
-            {listing.floor}
-            {listing.totalFloors ? ` / 共 ${listing.totalFloors} 层` : ''} ·{' '}
-            {listing.hasElevator === true ? '有电梯' : listing.hasElevator === false ? '无电梯' : '电梯待确认'} ·{' '}
-            {listing.facing || '朝向待确认'}
+            {listing.layout} · {listing.sizeSqm ? `${listing.sizeSqm}㎡` : '面积待确认'} · {listing.floor}
+            {listing.totalFloors ? ` / 共 ${listing.totalFloors} 层` : ''} · {listing.facing || '朝向待确认'}
           </p>
         </div>
         <div className="rent">
@@ -68,6 +116,20 @@ export function ListingCard({
           <span className="rent-unit">元/月</span>
         </div>
       </header>
+
+      <div className="feature-row">
+        <Feature tone={triTone(listing.gas)}>燃气 {TRI_LABELS[listing.gas]}</Feature>
+        <Feature tone={triTone(listing.toilet)}>蹲厕 {TRI_LABELS[listing.toilet]}</Feature>
+        <Feature tone={triTone(listing.balcony)}>阳台 {TRI_LABELS[listing.balcony]}</Feature>
+        <Feature tone={elevatorTone}>{elevator}</Feature>
+        {listing.source.url ? (
+          <a className="feature feature-link" href={listing.source.url} target="_blank" rel="noopener noreferrer">
+            查看{listing.source.platform || '原房源'} ↗
+          </a>
+        ) : (
+          <Feature>{listing.source.platform || '来源未记录'}</Feature>
+        )}
+      </div>
 
       <section className="commute" aria-label="到福保的通勤">
         <div className="commute-rail">
@@ -97,47 +159,42 @@ export function ListingCard({
         </div>
       </section>
 
-      <dl className="facts">
-        <div>
-          <dt>燃气</dt>
-          <dd>{TRI_LABELS[listing.gas]}</dd>
-        </div>
-        <div>
-          <dt>蹲厕</dt>
-          <dd>{TRI_LABELS[listing.toilet]}</dd>
-        </div>
-        <div>
-          <dt>阳台</dt>
-          <dd>{TRI_LABELS[listing.balcony]}</dd>
-        </div>
-        <div>
-          <dt>来源</dt>
-          <dd>
-            {listing.source.url ? (
-              <a href={listing.source.url} target="_blank" rel="noopener noreferrer">
-                查看{listing.source.platform || '原房源'}
-              </a>
-            ) : (
-              listing.source.platform || '未记录'
-            )}
-          </dd>
-        </div>
-      </dl>
-
       <section className="checks">
-        <h4>
-          P0 硬性条件
-          <span className={blockers.length > 0 ? 'badge bad' : 'badge good'}>
-            {blockers.length > 0 ? `${blockers.length} 项不符合` : '无不符合'}
-          </span>
-        </h4>
-        <ul className="check-grid">
-          {p0.map((req) => (
-            <CheckRow key={req.id} label={req.name} status={checkStatus(listing, req.id)} />
-          ))}
-        </ul>
-        <details className="more-checks">
-          <summary>P1–P3 其余条件</summary>
+        <div className="checks-head">
+          <h4>P0 硬性条件</h4>
+          <div className="tallies">
+            <span className="tally tally-good">✓ {p0Match}</span>
+            {p0Unknown > 0 && <span className="tally tally-warn">? {p0Unknown}</span>}
+            {blockers.length > 0 && <span className="tally tally-bad">✗ {blockers.length}</span>}
+          </div>
+        </div>
+        {blockers.length > 0 && (
+          <ul className="blockers">
+            {blockers.map((req) => (
+              <li className="blocker" key={req.id}>
+                <span aria-hidden="true">✗</span>
+                {req.name}
+              </li>
+            ))}
+          </ul>
+        )}
+        <details
+          ref={p0DetailsRef}
+          className="more-checks"
+          onToggle={(event) => setP0Open(event.currentTarget.open)}
+        >
+          <summary>{p0Open ? '收起 P0 明细' : `查看 P0 明细（${p0.length} 项）`}</summary>
+          <ul className="check-grid">
+            {p0.map((req) => (
+              <CheckRow key={req.id} label={req.name} status={checkStatus(listing, req.id)} />
+            ))}
+          </ul>
+        </details>
+        <details
+          className="more-checks"
+          onToggle={(event) => setRestOpen(event.currentTarget.open)}
+        >
+          <summary>{restOpen ? '收起其余条件' : `P1–P3 其余条件（${rest.length} 项）`}</summary>
           <ul className="check-grid">
             {rest.map((req) => (
               <CheckRow key={req.id} label={`${req.priority} ${req.name}`} status={checkStatus(listing, req.id)} />

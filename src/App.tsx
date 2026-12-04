@@ -15,7 +15,12 @@ export default function App() {
       <header className="site-head">
         <div className="brand">
           <p className="brand-kicker">深圳 · 福保站</p>
-          <h1>租房看板</h1>
+          <h1>
+            <span className="brand-mark" aria-hidden="true">
+              租
+            </span>
+            租房看板
+          </h1>
           <p className="brand-sub">3 号线终点 · 两室一厅整租 · 逐条核对</p>
         </div>
         <nav className="tabs" aria-label="页面">

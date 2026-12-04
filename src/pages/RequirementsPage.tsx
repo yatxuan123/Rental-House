@@ -88,7 +88,7 @@ export function RequirementsPage() {
         const items = groups.get(priority) ?? []
         if (items.length === 0) return null
         return (
-          <section className="req-group" key={priority}>
+          <section className={`req-group req-group-${priority}`} key={priority}>
             <header className="group-head">
               <h3>
                 <span className={`pri pri-${priority}`}>{priority}</span>
