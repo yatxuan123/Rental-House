@@ -139,6 +139,7 @@ export function LockBar() {
           <button
             type="button"
             className="text-button"
+            title="锁定并清除本机记住的口令与 Token"
             onClick={() => {
               if (lock.dirty) setConfirmLockOpen(true)
               else lockNow()
@@ -157,7 +158,7 @@ export function LockBar() {
       {confirmLockOpen && (
         <ConfirmDialog
           title="锁定并退出？"
-          message="当前有未保存的修改。草稿已加密保存在本机时，可用同一口令重新解锁恢复；未能落盘的修改会丢失。"
+          message="当前有未保存的修改。草稿已加密保存在本机时，可用同一口令重新解锁恢复；未能落盘的修改会丢失。锁定还会清除本机记住的口令与 Token。"
           confirmLabel="锁定"
           onCancel={() => setConfirmLockOpen(false)}
           onConfirm={() => {
@@ -218,7 +219,8 @@ export function LockBar() {
           }
         >
           <p className="hint">
-            Token 只保留在这个页面内存中，刷新或锁定后需要重新输入；它只用于把加密后的数据写入
+            Token 会和解锁口令一起明文保存在本机 <code>localStorage</code>，刷新后自动恢复；点「锁定」或「清除
+            Token」可移除。它只用于把加密后的数据写入
             <code> yatxuan123/Rental-House </code>
             的 <code>data/rental.enc.json</code>。建议使用仅授权该仓库 Contents 读写权限的 fine-grained
             Token。

@@ -10,6 +10,7 @@ import {
   saveEncryptedRemote,
 } from '../lib/sync'
 import { buildSavePayload, clearDraft, loadDraft, saveDraft } from '../lib/drafts'
+import { clearSession, loadSession, saveSession } from '../lib/session'
 import { createLockState, applySaveResult, reduceLock } from './lockMachine'
 import type { LockState } from './lockMachine'
 
@@ -52,6 +53,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState('')
   const [demoAttempt, setDemoAttempt] = useState(0)
   const passphraseRef = useRef('')
+  const autoUnlockStartedRef = useRef(false)
   const sessionRef = useRef(0)
   const attemptRef = useRef(0)
   const tokenRef = useRef('')
@@ -97,6 +99,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (attemptRef.current !== attempt) return
       // 只有解密成功才把这串口令装进当前会话，失败的口令不能用于后续保存
       passphraseRef.current = passphrase
+      // 口令与 Token 一起保存在本机，刷新后自动恢复
+      saveSession({ passphrase, token: loadSession()?.token ?? tokenRef.current })
       sessionRef.current += 1
       setSessionId(sessionRef.current)
       let data = remote.data
@@ -146,6 +150,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const draft = await loadDraft(passphrase)
           if (draft && attemptRef.current === attempt) {
             passphraseRef.current = passphrase
+            saveSession({ passphrase, token: loadSession()?.token ?? tokenRef.current })
             sessionRef.current += 1
             setSessionId(sessionRef.current)
             setLock((current) =>
@@ -186,6 +191,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         passphraseRef.current = passphrase
         tokenRef.current = token.trim()
         setTokenState(token.trim())
+        saveSession({ passphrase, token: token.trim() })
         sessionRef.current += 1
         setSessionId(sessionRef.current)
         enqueueDraft(() => clearDraft())
@@ -208,6 +214,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const lockNow = useCallback(() => {
     passphraseRef.current = ''
+    clearSession()
     sessionRef.current += 1
     setSessionId(sessionRef.current)
     // 作废所有在途解锁尝试
@@ -304,7 +311,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setToken = useCallback((next: string) => {
     tokenRef.current = next
     setTokenState(next)
+    if (passphraseRef.current) {
+      saveSession({ passphrase: passphraseRef.current, token: next })
+    }
   }, [])
+
+  // 刷新后自动恢复本机保存的口令与 Token；失败时保留，便于用户手动重新解锁
+  useEffect(() => {
+    if (autoUnlockStartedRef.current) return
+    autoUnlockStartedRef.current = true
+    const stored = loadSession()
+    if (!stored) return
+    void (async () => {
+      await unlock(stored.passphrase)
+      if (passphraseRef.current === stored.passphrase) {
+        setToken(stored.token)
+      }
+    })()
+  }, [unlock, setToken])
 
   const retryDemo = useCallback(() => setDemoAttempt((n) => n + 1), [])
 
