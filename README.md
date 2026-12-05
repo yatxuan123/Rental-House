@@ -35,6 +35,8 @@ pnpm dev
 
 页面默认读取 GitHub 上的真实数据；断网时会回退到 `data/demo.json`。修改 `data/rental.json` 后需提交并推送，页面刷新即可看到。
 
+开发服务器监听所有网卡，局域网设备可用 `http://<本机 IP>:5173/Rental-House/` 访问。开发服务器没有鉴权，只建议在可信局域网使用；Windows 防火墙需允许 Node.js 的专用网络访问。
+
 ## 部署
 
 推送到 `main` 后 GitHub Actions 自动构建并发布到 Pages，首次需要在仓库 Settings → Pages 里把 Source 设为 GitHub Actions。`paths-ignore` 只忽略 `data/rental.json`，因为页面从 GitHub 直接读取数据；改模拟数据或源码仍会重新部署。

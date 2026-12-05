@@ -32,6 +32,6 @@ function rentalDataPlugin(): Plugin {
 export default defineConfig({
   base: BASE_PATH,
   plugins: [react(), rentalDataPlugin()],
-  server: { host: false },
-  preview: { host: false },
+  server: { host: true },
+  preview: { host: true },
 })
