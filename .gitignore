@@ -41,3 +41,6 @@ dist/
 tmp/
 .playwright-mcp/
 *.tsbuildinfo
+
+# 本地 pnpm 构建脚本开关，不随仓库提交
+pnpm-workspace.yaml
