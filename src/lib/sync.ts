@@ -42,14 +42,74 @@ export interface SaveResult {
   version: number
 }
 
+interface RemoteSnapshot {
+  envelope: unknown
+  sha: string
+}
+
 export async function loadEncryptedRemote(
   passphrase: string,
   options: RemoteOptions = {},
 ): Promise<LoadedRemote> {
-  const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch, token } = options
+  const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch, token = '' } = options
+  const trimmedToken = token.trim()
+  // 匿名 Contents API 只有 60 次/小时，很容易把解锁卡在限流上。
+  // 未配置 Token 时先读 raw CDN（不计入 API 配额），失败再退回 Contents API；
+  // 配置了 Token 时反过来，用带鉴权的 Contents API 拿最新的 sha 与内容。
+  const remote = trimmedToken
+    ? await readWithFallback(
+        () => readContentsRemote(remoteUrl, fetchImpl, trimmedToken),
+        () => readRawRemote(remoteUrl, fetchImpl),
+      )
+    : await readWithFallback(
+        () => readRawRemote(remoteUrl, fetchImpl),
+        () => readContentsRemote(remoteUrl, fetchImpl),
+      )
+  const decrypted = await open(passphrase, remote.envelope, AAD_DATA)
+  return { data: parseRentalData(decrypted, '远程'), sha: remote.sha }
+}
+
+async function readWithFallback(
+  primary: () => Promise<RemoteSnapshot>,
+  fallback: () => Promise<RemoteSnapshot>,
+): Promise<RemoteSnapshot> {
+  try {
+    return await primary()
+  } catch (error) {
+    // 只有网络、服务或凭据不可用才换通道；格式问题换通道也无济于事
+    if (!(error instanceof RemoteUnavailableError) && !(error instanceof RemoteAuthError)) {
+      throw error
+    }
+    return fallback()
+  }
+}
+
+// raw.githubusercontent.com 直接返回文件字节，不计入 Contents API 的匿名配额
+async function readRawRemote(remoteUrl: string, fetchImpl: FetchImpl): Promise<RemoteSnapshot> {
   let response: Response
   try {
-    response = await githubRequest(remoteUrl, fetchImpl, token ?? '')
+    response = await fetchImpl(withCacheBuster(remoteUrl), { cache: 'no-store' })
+  } catch {
+    throw new RemoteUnavailableError('无法连接 GitHub，请检查网络')
+  }
+  if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有加密数据文件')
+  if (response.status === 429 || isRateLimited(response)) {
+    throw new RemoteUnavailableError('GitHub 请求被限流，请稍后再试')
+  }
+  if (response.status >= 500) throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${response.status}）`)
+  if (!response.ok) throw new RemoteUnavailableError(`GitHub 读取失败（HTTP ${response.status}）`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  return { envelope: parseJsonBytes(bytes), sha: await gitBlobSha(bytes) }
+}
+
+async function readContentsRemote(
+  remoteUrl: string,
+  fetchImpl: FetchImpl,
+  token = '',
+): Promise<RemoteSnapshot> {
+  let response: Response
+  try {
+    response = await githubRequest(remoteUrl, fetchImpl, token)
   } catch {
     throw new RemoteUnavailableError('无法连接 GitHub，请检查网络')
   }
@@ -60,10 +120,32 @@ export async function loadEncryptedRemote(
   if (response.status >= 500) throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${response.status}）`)
   assertOk(response, '读取')
   const payload: unknown = await response.json()
-  const sha = readSha(payload)
-  const raw = parseContents(payload)
-  const decrypted = await open(passphrase, raw, AAD_DATA)
-  return { data: parseRentalData(decrypted, '远程'), sha }
+  const bytes = parseContents(payload)
+  return { envelope: parseJsonBytes(bytes), sha: readSha(payload) || (await gitBlobSha(bytes)) }
+}
+
+// Git 的 blob sha：sha1("blob <字节数>\0" + 内容)，与 Contents API 返回的 sha 相同
+async function gitBlobSha(bytes: Uint8Array): Promise<string> {
+  const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`)
+  const buffer = new Uint8Array(header.byteLength + bytes.byteLength)
+  buffer.set(header)
+  buffer.set(bytes, header.byteLength)
+  const digest = await crypto.subtle.digest('SHA-1', buffer)
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function withCacheBuster(url: string): string {
+  const separator = url.includes('?') ? '&' : '?'
+  // raw CDN 也会缓存约 5 分钟，加时间戳避免读到刚保存前的旧密文
+  return `${url}${separator}_=${Date.now()}`
+}
+
+function parseJsonBytes(bytes: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    throw new Error('远程文件格式无效')
+  }
 }
 
 export async function saveEncryptedRemote(
@@ -197,11 +279,11 @@ function githubRequest(remoteUrl: string, fetchImpl: FetchImpl, token: string): 
   })
 }
 
-function parseContents(payload: unknown): unknown {
+function parseContents(payload: unknown): Uint8Array {
   const content = isRecord(payload) ? payload.content : undefined
   if (typeof content !== 'string' || !content.trim()) throw new Error('远程文件格式无效')
   try {
-    return JSON.parse(decodeBase64(content))
+    return decodeBase64(content)
   } catch {
     throw new Error('远程文件格式无效')
   }
@@ -230,10 +312,9 @@ function encodeBase64(value: string): string {
   return btoa(binary)
 }
 
-function decodeBase64(value: string): string {
+function decodeBase64(value: string): Uint8Array {
   const binary = atob(value.replace(/\s/g, ''))
-  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
-  return new TextDecoder().decode(bytes)
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

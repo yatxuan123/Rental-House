@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type { RentalData } from '../types'
 import { open, seal, AAD_DATA } from '../crypto/envelope'
@@ -73,21 +74,78 @@ function contentsResponse(sha: string, plain: RentalData, envelope: unknown) {
   return new Response(JSON.stringify({ sha, content: encoded }), { status: 200 })
 }
 
+function rawResponse(envelope: unknown) {
+  return new Response(JSON.stringify(envelope), { status: 200 })
+}
+
+// 与 GitHub Contents API 返回的 sha 一样，都是 Git blob sha
+function gitBlobSha(text: string): string {
+  const bytes = Buffer.from(text, 'utf8')
+  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+}
+
 describe('loadEncryptedRemote', () => {
-  it('读取后返回解密数据与 sha', async () => {
+  it('未配置 Token 时读取 raw CDN，并在本地计算 blob sha', async () => {
     const plain = data()
     const envelope = await seal('abc', plain, AAD_DATA, fastIterations)
-    const fetchImpl = (async () =>
-      contentsResponse('sha-1', plain, envelope)) as unknown as typeof fetch
+    const body = JSON.stringify(envelope)
+    const urls: string[] = []
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      urls.push(String(input))
+      return rawResponse(envelope)
+    }) as unknown as typeof fetch
+
     const result = await loadEncryptedRemote('abc', { remoteUrl, fetchImpl })
+    expect(result.sha).toBe(gitBlobSha(body))
+    expect(result.data.listings[0].title).toBe('示例花园')
+    expect(urls).toHaveLength(1)
+    expect(urls[0].startsWith(remoteUrl)).toBe(true)
+    expect(urls[0]).not.toContain('api.github.com')
+  })
+
+  it('配置 Token 时优先走带鉴权的 Contents API', async () => {
+    const plain = data()
+    const envelope = await seal('abc', plain, AAD_DATA, fastIterations)
+    const urls: string[] = []
+    const headers: Record<string, string>[] = []
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      urls.push(String(input))
+      headers.push((init?.headers ?? {}) as Record<string, string>)
+      return contentsResponse('sha-1', plain, envelope)
+    }) as unknown as typeof fetch
+
+    const result = await loadEncryptedRemote('abc', { remoteUrl, fetchImpl, token: 'ghp_x' })
     expect(result.sha).toBe('sha-1')
     expect(result.data.listings[0].title).toBe('示例花园')
+    expect(urls).toHaveLength(1)
+    expect(urls[0]).toContain('api.github.com')
+    expect(headers[0].Authorization).toBe('Bearer ghp_x')
+  })
+
+  it('Token 被限流或无权限时回退到 raw CDN，仍能解锁', async () => {
+    const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
+    const cases: Array<() => Promise<Response>> = [
+      async () => new Response('', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }),
+      async () => new Response('', { status: 429 }),
+      async () => new Response('{}', { status: 401 }),
+    ]
+    for (const apiResponse of cases) {
+      const urls: string[] = []
+      const fetchImpl = (async (input: RequestInfo | URL) => {
+        urls.push(String(input))
+        if (String(input).includes('api.github.com')) return apiResponse()
+        return rawResponse(envelope)
+      }) as unknown as typeof fetch
+
+      const result = await loadEncryptedRemote('abc', { remoteUrl, fetchImpl, token: 'ghp_x' })
+      expect(result.data.listings[0].title).toBe('示例花园')
+      expect(urls).toHaveLength(2)
+    }
   })
 
   it('口令错误时抛出可识别错误', async () => {
     const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
-    const fetchImpl = (async () =>
-      contentsResponse('sha-1', data(), envelope)) as unknown as typeof fetch
+    const fetchImpl = (async () => rawResponse(envelope)) as unknown as typeof fetch
     await expect(loadEncryptedRemote('wrong', { remoteUrl, fetchImpl })).rejects.toThrow(
       '口令错误或数据已损坏',
     )
@@ -114,14 +172,13 @@ describe('loadEncryptedRemote', () => {
 
   it('口令错误不属于 RemoteUnavailableError', async () => {
     const envelope = await seal('abc', data(), AAD_DATA, fastIterations)
-    const fetchImpl = (async () =>
-      contentsResponse('sha-1', data(), envelope)) as unknown as typeof fetch
+    const fetchImpl = (async () => rawResponse(envelope)) as unknown as typeof fetch
     await expect(loadEncryptedRemote('wrong', { remoteUrl, fetchImpl })).rejects.not.toBeInstanceOf(
       RemoteUnavailableError,
     )
   })
 
-  it('限流 403 与 429 归为 RemoteUnavailableError，普通 403 仍是鉴权错误', async () => {
+  it('两条通道都被限流时归为 RemoteUnavailableError', async () => {
     const rateLimited = (async () =>
       new Response('', { status: 403, headers: { 'x-ratelimit-remaining': '0' } })) as unknown as typeof fetch
     await expect(
@@ -132,11 +189,6 @@ describe('loadEncryptedRemote', () => {
     await expect(
       loadEncryptedRemote('abc', { remoteUrl, fetchImpl: tooMany }),
     ).rejects.toBeInstanceOf(RemoteUnavailableError)
-
-    const forbidden = (async () => new Response('', { status: 403 })) as unknown as typeof fetch
-    await expect(loadEncryptedRemote('abc', { remoteUrl, fetchImpl: forbidden })).rejects.not.toBeInstanceOf(
-      RemoteUnavailableError,
-    )
   })
 })
 

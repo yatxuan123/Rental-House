@@ -92,15 +92,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const attempt = attemptRef.current + 1
     attemptRef.current = attempt
     const requestSeq = lockRef.current.requestSeq + 1
+    // 本机存过 Token 就用它读取：带鉴权的 GitHub 配额高得多，不会轻易被匿名限流
+    const savedToken = tokenRef.current || loadSession()?.token || ''
     setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
-      const remote = await loadEncryptedRemote(passphrase)
+      const remote = await loadEncryptedRemote(passphrase, { token: savedToken })
       // 期间可能已经锁定或有更新的解锁尝试，旧结果一律丢弃
       if (attemptRef.current !== attempt) return
       // 只有解密成功才把这串口令装进当前会话，失败的口令不能用于后续保存
       passphraseRef.current = passphrase
+      tokenRef.current = savedToken
+      setTokenState(savedToken)
       // 口令与 Token 一起保存在本机，刷新后自动恢复
-      saveSession({ passphrase, token: loadSession()?.token ?? tokenRef.current })
+      saveSession({ passphrase, token: savedToken })
       sessionRef.current += 1
       setSessionId(sessionRef.current)
       let data = remote.data
@@ -150,7 +154,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const draft = await loadDraft(passphrase)
           if (draft && attemptRef.current === attempt) {
             passphraseRef.current = passphrase
-            saveSession({ passphrase, token: loadSession()?.token ?? tokenRef.current })
+            tokenRef.current = savedToken
+            setTokenState(savedToken)
+            saveSession({ passphrase, token: savedToken })
             sessionRef.current += 1
             setSessionId(sessionRef.current)
             setLock((current) =>
@@ -288,7 +294,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const requestSeq = lockRef.current.requestSeq + 1
     setLock((current) => reduceLock(current, { type: 'UNLOCK_START' }))
     try {
-      const remote = await loadEncryptedRemote(passphrase)
+      const remote = await loadEncryptedRemote(passphrase, {
+        token: tokenRef.current || loadSession()?.token || '',
+      })
       // 期间锁定或开了新会话时，旧结果与清草稿都不能再执行
       if (session !== sessionRef.current) return
       setLock((current) =>
@@ -322,13 +330,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     autoUnlockStartedRef.current = true
     const stored = loadSession()
     if (!stored) return
-    void (async () => {
-      await unlock(stored.passphrase)
-      if (passphraseRef.current === stored.passphrase) {
-        setToken(stored.token)
-      }
-    })()
-  }, [unlock, setToken])
+    // 先装回 Token，自动解锁的读取就会走带鉴权的请求
+    tokenRef.current = stored.token
+    setTokenState(stored.token)
+    void unlock(stored.passphrase)
+  }, [unlock])
 
   const retryDemo = useCallback(() => setDemoAttempt((n) => n + 1), [])
 
