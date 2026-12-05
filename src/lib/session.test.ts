@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SESSION_KEY, clearSession, loadSession, saveSession } from './session'
+import { TOKEN_KEY, clearToken, loadToken, saveToken } from './session'
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>()
@@ -19,36 +19,49 @@ function memoryStorage(): Storage {
   }
 }
 
-describe('本机会话存储', () => {
-  it('保存后可原样读回口令与 Token', () => {
+describe('本机 Token 存储', () => {
+  it('保存后可原样读回 Token', () => {
     const storage = memoryStorage()
-    saveSession({ passphrase: 'demo-passphrase', token: 'github_pat_x' }, storage)
-    expect(loadSession(storage)).toEqual({ passphrase: 'demo-passphrase', token: 'github_pat_x' })
+    saveToken('github_pat_x', storage)
+    expect(loadToken(storage)).toBe('github_pat_x')
   })
 
-  it('Token 为空也允许保存', () => {
+  it('保存空 Token 会清除已有值', () => {
     const storage = memoryStorage()
-    saveSession({ passphrase: 'demo-passphrase', token: '' }, storage)
-    expect(loadSession(storage)).toEqual({ passphrase: 'demo-passphrase', token: '' })
+    saveToken('github_pat_x', storage)
+    saveToken('  ', storage)
+    expect(loadToken(storage)).toBe('')
   })
 
-  it('清除后不再返回会话', () => {
+  it('清除后不再返回 Token', () => {
     const storage = memoryStorage()
-    saveSession({ passphrase: 'demo-passphrase', token: 'x' }, storage)
-    clearSession(storage)
-    expect(loadSession(storage)).toBeNull()
+    saveToken('github_pat_x', storage)
+    clearToken(storage)
+    expect(loadToken(storage)).toBe('')
   })
 
-  it('拒绝缺少口令、版本不符或无法解析的数据', () => {
+  it('从旧口令会话迁移 Token，并删除口令与加密草稿', () => {
     const storage = memoryStorage()
-    storage.setItem(SESSION_KEY, '{"version":1,"passphrase":"","token":""}')
-    expect(loadSession(storage)).toBeNull()
+    storage.setItem(
+      'rental-session-v1',
+      JSON.stringify({ version: 1, passphrase: 'old-pass', token: 'github_pat_old' }),
+    )
+    storage.setItem('rental-draft-v2', 'encrypted-draft')
 
-    storage.setItem(SESSION_KEY, '{"version":2,"passphrase":"ok","token":""}')
-    expect(loadSession(storage)).toBeNull()
+    expect(loadToken(storage)).toBe('github_pat_old')
+    expect(storage.getItem(TOKEN_KEY)).toBe('github_pat_old')
+    expect(storage.getItem('rental-session-v1')).toBeNull()
+    expect(storage.getItem('rental-draft-v2')).toBeNull()
+  })
 
-    storage.setItem(SESSION_KEY, 'not-json')
-    expect(loadSession(storage)).toBeNull()
+  it('旧会话没有 Token 时返回空字符串', () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      'rental-session-v1',
+      JSON.stringify({ version: 1, passphrase: 'old-pass', token: '' }),
+    )
+    expect(loadToken(storage)).toBe('')
+    expect(storage.getItem(TOKEN_KEY)).toBeNull()
   })
 
   it('存储不可用时静默降级', () => {
@@ -66,8 +79,8 @@ describe('本机会话存储', () => {
       key: () => null,
       length: 0,
     } as Storage
-    expect(() => saveSession({ passphrase: 'x', token: 'y' }, broken)).not.toThrow()
-    expect(() => clearSession(broken)).not.toThrow()
-    expect(loadSession(broken)).toBeNull()
+    expect(() => saveToken('x', broken)).not.toThrow()
+    expect(() => clearToken(broken)).not.toThrow()
+    expect(loadToken(broken)).toBe('')
   })
 })

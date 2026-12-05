@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-03",
+  "version": 2,
+  "updatedAt": "2026-12-05",
   "meta": {
     "target": "福保地铁站（深圳地铁3号线西南端终点站）",
     "budgetMax": 3000,
@@ -536,6 +536,302 @@
       "note": "商住楼，非纯住宅；燃气开户与能否落户需先确认。租金刚好卡在预算上限。",
       "createdAt": "2026-12-03",
       "updatedAt": "2026-12-03"
+    },
+    {
+      "id": "listing-009",
+      "title": "木棉湾 两房一厅 民水民电带燃气",
+      "community": "木棉湾地铁站附近",
+      "district": "龙岗区",
+      "area": "布吉",
+      "rent": 2880,
+      "layout": "2室1厅1卫",
+      "sizeSqm": null,
+      "floor": "高楼层",
+      "totalFloors": null,
+      "hasElevator": true,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "木棉湾地铁站附近",
+        "nearestStation": "木棉湾",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 17,
+        "commuteEstimateMinutes": 55,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/647c43ab0000000013005e0b"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-gas", "status": "unknown" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-utilities", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "笔记称电梯高楼层、精装、民水民电、可用燃气，租金 2880；落地窗。笔记摘要未显示蹲厕、阳台面积与位置，需电话核实；帖子可能较早，先确认是否仍在租。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
+    },
+    {
+      "id": "listing-010",
+      "title": "龙珠花园B区 2室1厅 60㎡",
+      "community": "龙珠花园B区",
+      "district": "龙岗区",
+      "area": "布吉",
+      "rent": 3100,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 60,
+      "floor": "",
+      "totalFloors": null,
+      "hasElevator": true,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "布吉地铁站附近",
+        "nearestStation": "布吉",
+        "metroLines": ["3号线", "5号线", "14号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 16,
+        "commuteEstimateMinutes": 52,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/6a2558910000000021014c52"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "mismatch" },
+        { "requirementId": "p0-gas", "status": "unknown" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "match" },
+        { "requirementId": "p1-utilities", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "笔记称电梯、民水民电、通燃气、全屋定制柜，60㎡，租金 3100 略超预算，可尝试议价；需确认是整套整租而非合租，以及燃气是否已通气。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
+    },
+    {
+      "id": "listing-011",
+      "title": "草埔/清水河 两房一厅 5 楼带阳台",
+      "community": "清水河片区",
+      "district": "罗湖区",
+      "area": "草埔",
+      "rent": 3000,
+      "layout": "2室1厅1卫",
+      "sizeSqm": null,
+      "floor": "5",
+      "totalFloors": null,
+      "hasElevator": false,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "草埔/清水河",
+        "nearestStation": "草埔",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 15,
+        "commuteEstimateMinutes": 50,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/6a2bb5370000000016025165"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-no-handshake", "status": "unknown" },
+        { "requirementId": "p0-balcony-separate", "status": "unknown" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "mismatch" },
+        { "requirementId": "p1-metro-walk", "status": "unknown" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "笔记称带阳台、刚空出、随时看房，租金 3000；步梯 5 楼，不符合『2 楼或电梯』的 P1 偏好；到草埔站步行距离未标，需实测。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
+    },
+    {
+      "id": "listing-012",
+      "title": "大芬油画村 两房一厅 62㎡",
+      "community": "大芬油画村",
+      "district": "龙岗区",
+      "area": "大芬",
+      "rent": 2700,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 62,
+      "floor": "",
+      "totalFloors": null,
+      "hasElevator": null,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "大芬油画村，距美术馆约 100 米",
+        "nearestStation": "大芬",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 18,
+        "commuteEstimateMinutes": 58,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/6a61ed90000000000101fd39"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-area", "status": "unknown" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "62㎡，房东直租、无管理费和介绍费，距美术馆约 100 米；通勤估算 58 分钟，略超 55 分钟；燃气、蹲厕、阳台均未提及。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
+    },
+    {
+      "id": "listing-013",
+      "title": "丹竹头 两房一厅 带超大阳台",
+      "community": "丹竹头",
+      "district": "龙岗区",
+      "area": "丹竹头",
+      "rent": 2200,
+      "layout": "2室1厅1卫",
+      "sizeSqm": null,
+      "floor": "",
+      "totalFloors": null,
+      "hasElevator": null,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "yes",
+      "location": {
+        "address": "丹竹头地铁站附近",
+        "nearestStation": "丹竹头",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 19,
+        "commuteEstimateMinutes": 60,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/6a575e5f00000000060338e8"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-balcony-separate", "status": "unknown" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-floor", "status": "unknown" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "房东直租、押一付一、带超大阳台，租金 2200；通勤估算 60 分钟超限；城中村房源需重点确认楼间距、采光和是否握手楼。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
+    },
+    {
+      "id": "listing-014",
+      "title": "怡康家园 两房 40㎡ 距大芬站约 20 米",
+      "community": "怡康家园",
+      "district": "龙岗区",
+      "area": "大芬",
+      "rent": 3000,
+      "layout": "2室1厅1卫",
+      "sizeSqm": 40,
+      "floor": "",
+      "totalFloors": null,
+      "hasElevator": null,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "大芬地铁站旁",
+        "nearestStation": "大芬",
+        "metroLines": ["3号线"],
+        "walkToStationMeters": 20,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 18,
+        "commuteEstimateMinutes": 58,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/6a32409a000000001603f310"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "mismatch" },
+        { "requirementId": "p1-area", "status": "mismatch" },
+        { "requirementId": "p1-metro-walk", "status": "match" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "40㎡ 两房偏小，不满足 P1 面积标准；距大芬地铁站约 20 米，押二付一，万科物业；通勤估算 58 分钟略超。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
+    },
+    {
+      "id": "listing-015",
+      "title": "布吉新村四区 两房一厅 步梯 8 楼",
+      "community": "布吉新村四区",
+      "district": "龙岗区",
+      "area": "布吉",
+      "rent": 2000,
+      "layout": "2室1厅1卫",
+      "sizeSqm": null,
+      "floor": "8",
+      "totalFloors": null,
+      "hasElevator": false,
+      "facing": "",
+      "gas": "undetermined",
+      "toilet": "undetermined",
+      "balcony": "undetermined",
+      "location": {
+        "address": "布吉新村四区，中兴路",
+        "nearestStation": "布吉",
+        "metroLines": ["3号线", "5号线", "14号线"],
+        "walkToStationMeters": null,
+        "transfer": "3 号线直达",
+        "stationsToFubao": 16,
+        "commuteEstimateMinutes": 52,
+        "commuteVerified": false
+      },
+      "source": {
+        "platform": "小红书",
+        "url": "https://www.xiaohongshu.com/discovery/item/6a5c9b0c000000000f02acd4"
+      },
+      "checks": [
+        { "requirementId": "p0-whole-flat", "status": "match" },
+        { "requirementId": "p0-budget", "status": "match" },
+        { "requirementId": "p0-commute", "status": "match" },
+        { "requirementId": "p1-floor", "status": "mismatch" }
+      ],
+      "contactStatus": "uncontacted",
+      "note": "笔记称月租低于 2000、可议价，民水民电、采光通风好、空房，房东直租无中介费；步梯 8 楼，基本不符合 P1 楼层要求；家电需入住时由房东新购，需确认具体配置。",
+      "createdAt": "2026-12-05",
+      "updatedAt": "2026-12-05"
     }
   ]
 }

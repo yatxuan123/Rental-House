@@ -1,9 +1,8 @@
 import type { RentalData } from '../types'
 import { parseRentalData } from './schema'
-import { AAD_DATA, open, seal } from '../crypto/envelope'
 
 export const DEFAULT_REMOTE_URL =
-  'https://raw.githubusercontent.com/yatxuan123/Rental-House/main/data/rental.enc.json'
+  'https://raw.githubusercontent.com/yatxuan123/Rental-House/main/data/rental.json'
 
 type FetchImpl = typeof fetch
 
@@ -28,32 +27,20 @@ export interface SaveOptions {
   expectedSha: string
 }
 
-export interface CreateOptions {
-  remoteUrl?: string
-  fetchImpl?: FetchImpl
-}
-
-export interface CreateResult extends SaveResult {
-  data: RentalData
-}
-
 export interface SaveResult {
   sha: string
   version: number
 }
 
 interface RemoteSnapshot {
-  envelope: unknown
+  raw: unknown
   sha: string
 }
 
-export async function loadEncryptedRemote(
-  passphrase: string,
-  options: RemoteOptions = {},
-): Promise<LoadedRemote> {
+export async function loadRemote(options: RemoteOptions = {}): Promise<LoadedRemote> {
   const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch, token = '' } = options
   const trimmedToken = token.trim()
-  // 匿名 Contents API 只有 60 次/小时，很容易把解锁卡在限流上。
+  // 匿名 Contents API 只有 60 次/小时，很容易把读取卡在限流上。
   // 未配置 Token 时先读 raw CDN（不计入 API 配额），失败再退回 Contents API；
   // 配置了 Token 时反过来，用带鉴权的 Contents API 拿最新的 sha 与内容。
   const remote = trimmedToken
@@ -65,8 +52,7 @@ export async function loadEncryptedRemote(
         () => readRawRemote(remoteUrl, fetchImpl),
         () => readContentsRemote(remoteUrl, fetchImpl),
       )
-  const decrypted = await open(passphrase, remote.envelope, AAD_DATA)
-  return { data: parseRentalData(decrypted, '远程'), sha: remote.sha }
+  return { data: parseRentalData(remote.raw, '远程'), sha: remote.sha }
 }
 
 async function readWithFallback(
@@ -92,14 +78,14 @@ async function readRawRemote(remoteUrl: string, fetchImpl: FetchImpl): Promise<R
   } catch {
     throw new RemoteUnavailableError('无法连接 GitHub，请检查网络')
   }
-  if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有加密数据文件')
+  if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有房源数据文件')
   if (response.status === 429 || isRateLimited(response)) {
     throw new RemoteUnavailableError('GitHub 请求被限流，请稍后再试')
   }
   if (response.status >= 500) throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${response.status}）`)
   if (!response.ok) throw new RemoteUnavailableError(`GitHub 读取失败（HTTP ${response.status}）`)
   const bytes = new Uint8Array(await response.arrayBuffer())
-  return { envelope: parseJsonBytes(bytes), sha: await gitBlobSha(bytes) }
+  return { raw: parseJsonBytes(bytes), sha: await gitBlobSha(bytes) }
 }
 
 async function readContentsRemote(
@@ -113,7 +99,7 @@ async function readContentsRemote(
   } catch {
     throw new RemoteUnavailableError('无法连接 GitHub，请检查网络')
   }
-  if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有加密数据文件')
+  if (response.status === 404) throw new RemoteUnavailableError('GitHub 上还没有房源数据文件')
   if (response.status === 429 || isRateLimited(response)) {
     throw new RemoteUnavailableError('GitHub 请求被限流，请稍后再试')
   }
@@ -121,7 +107,7 @@ async function readContentsRemote(
   assertOk(response, '读取')
   const payload: unknown = await response.json()
   const bytes = parseContents(payload)
-  return { envelope: parseJsonBytes(bytes), sha: readSha(payload) || (await gitBlobSha(bytes)) }
+  return { raw: parseJsonBytes(bytes), sha: readSha(payload) || (await gitBlobSha(bytes)) }
 }
 
 // Git 的 blob sha：sha1("blob <字节数>\0" + 内容)，与 Contents API 返回的 sha 相同
@@ -136,7 +122,7 @@ async function gitBlobSha(bytes: Uint8Array): Promise<string> {
 
 function withCacheBuster(url: string): string {
   const separator = url.includes('?') ? '&' : '?'
-  // raw CDN 也会缓存约 5 分钟，加时间戳避免读到刚保存前的旧密文
+  // raw CDN 也会缓存约 5 分钟，加时间戳避免读到刚保存前的旧数据
   return `${url}${separator}_=${Date.now()}`
 }
 
@@ -148,8 +134,7 @@ function parseJsonBytes(bytes: Uint8Array): unknown {
   }
 }
 
-export async function saveEncryptedRemote(
-  passphrase: string,
+export async function saveRemote(
   data: RentalData,
   token: string,
   options: SaveOptions,
@@ -180,10 +165,9 @@ export async function saveEncryptedRemote(
     version: nextVersion,
     updatedAt: new Date().toISOString().slice(0, 10),
   }
-  const envelope = await seal(passphrase, payload, AAD_DATA)
   const body = JSON.stringify({
     message: 'chore: 更新租房数据',
-    content: encodeBase64(JSON.stringify(envelope, null, 2)),
+    content: encodeBase64(JSON.stringify(payload, null, 2) + '\n'),
     branch: 'main',
     ...(remoteSha ? { sha: remoteSha } : {}),
   })
@@ -196,75 +180,13 @@ export async function saveEncryptedRemote(
   return { sha: newSha, version: nextVersion }
 }
 
-export async function createEncryptedRemote(
-  passphrase: string,
-  data: RentalData,
-  token: string,
-  options: CreateOptions = {},
-): Promise<CreateResult> {
-  const { remoteUrl = DEFAULT_REMOTE_URL, fetchImpl = fetch } = options
-  if (!token.trim()) throw new RemoteAuthError('请先配置 GitHub Token')
-
-  const headers = {
-    Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${token.trim()}`,
-    'Content-Type': 'application/json',
-    'X-GitHub-Api-Version': '2022-11-28',
-  }
-  const apiUrl = toContentsApiUrl(remoteUrl)
-
-  // 只有确认远端确实不存在时才允许创建，绝不覆盖；重定向可能把 404 变成假的“不存在”
-  let current: Response
-  try {
-    current = await fetchImpl(apiUrl, { headers, cache: 'no-store', redirect: 'error' })
-  } catch {
-    throw new RemoteUnavailableError('无法确认远端状态，未创建任何文件')
-  }
-  if (current.status === 429 || isRateLimited(current)) {
-    throw new RemoteUnavailableError('GitHub 请求被限流，未创建任何文件')
-  }
-  if (current.status >= 500) {
-    throw new RemoteUnavailableError(`GitHub 暂时不可用（HTTP ${current.status}），未创建任何文件`)
-  }
-  if (current.ok) throw new RemoteConflictError('远端已有加密数据，请直接解锁；不会覆盖')
-  if (current.status !== 404) assertOk(current, '检查')
-
-  const payload = { ...data, updatedAt: new Date().toISOString().slice(0, 10) }
-  const envelope = await seal(passphrase, payload, AAD_DATA)
-  const body = JSON.stringify({
-    message: 'chore: 初始化加密数据',
-    content: encodeBase64(JSON.stringify(envelope, null, 2)),
-    branch: 'main',
-  })
-
-  let response: Response
-  try {
-    response = await fetchImpl(apiUrl, { method: 'PUT', headers, body, redirect: 'error' })
-  } catch {
-    throw new RemoteUnavailableError('无法连接 GitHub，创建未完成')
-  }
-  // 422/409 通常表示检查之后文件已被别人创建
-  if (response.status === 422 || response.status === 409) {
-    throw new RemoteConflictError('远端已被创建或拒绝写入，请重新读取确认')
-  }
-  if (response.status === 429 || isRateLimited(response)) {
-    throw new RemoteUnavailableError('GitHub 请求被限流，创建未完成')
-  }
-  assertOk(response, '创建')
-  const saved: unknown = await response.json()
-  const newSha = isRecord(saved) && isRecord(saved.content) ? readSha(saved.content) : ''
-  if (!newSha) throw new Error('GitHub 返回了无效的创建结果')
-  // 返回实际加密的快照，页面用它进入解锁态，避免本地日期与密文不一致
-  return { sha: newSha, version: payload.version, data: payload }
-}
-
 function assertOk(response: Response, action: string): void {
   if (response.status === 401) throw new RemoteAuthError('GitHub Token 无效')
   if (response.status === 403) throw new RemoteAuthError('GitHub 拒绝了请求，请检查 Token 权限')
   if (!response.ok) throw new Error(`GitHub ${action}失败（HTTP ${response.status}）`)
 }
 
-// GitHub 限流用 403 + 余量为 0 表示，不能当成 Token 无权限而拒绝离线草稿
+// GitHub 限流用 403 + 余量为 0 表示，不能当成 Token 无权限
 function isRateLimited(response: Response): boolean {
   return response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0'
 }

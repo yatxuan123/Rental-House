@@ -1,60 +1,51 @@
-export const SESSION_KEY = 'rental-session-v1'
-
-const SESSION_VERSION = 1
-
-export interface StoredSession {
-  passphrase: string
-  token: string
-}
-
-interface SessionEnvelope extends StoredSession {
-  version: number
-  savedAt: string
-}
+export const TOKEN_KEY = 'rental-token-v1'
+const LEGACY_SESSION_KEY = 'rental-session-v1'
+const LEGACY_DRAFT_KEY = 'rental-draft-v2'
 
 function defaultStorage(): Storage {
   return window.localStorage
 }
 
-export function saveSession(
-  session: StoredSession,
-  storage: Storage = defaultStorage(),
-): void {
-  const payload: SessionEnvelope = {
-    version: SESSION_VERSION,
-    passphrase: session.passphrase,
-    token: session.token,
-    savedAt: new Date().toISOString(),
-  }
+// 兼容旧版本：从口令会话里取出 Token 后迁移，口令与加密草稿一并丢弃
+function migrateLegacySession(storage: Storage): string {
   try {
-    storage.setItem(SESSION_KEY, JSON.stringify(payload))
+    const raw = storage.getItem(LEGACY_SESSION_KEY)
+    storage.removeItem(LEGACY_DRAFT_KEY)
+    if (!raw) return ''
+    const parsed = JSON.parse(raw) as { token?: unknown }
+    storage.removeItem(LEGACY_SESSION_KEY)
+    return typeof parsed.token === 'string' ? parsed.token : ''
+  } catch {
+    return ''
+  }
+}
+
+export function loadToken(storage: Storage = defaultStorage()): string {
+  try {
+    storage.removeItem(LEGACY_DRAFT_KEY)
+    const current = storage.getItem(TOKEN_KEY)
+    if (current !== null) return current
+    const migrated = migrateLegacySession(storage)
+    if (migrated) storage.setItem(TOKEN_KEY, migrated)
+    return migrated
+  } catch {
+    return ''
+  }
+}
+
+export function saveToken(token: string, storage: Storage = defaultStorage()): void {
+  try {
+    const trimmed = token.trim()
+    if (trimmed) storage.setItem(TOKEN_KEY, trimmed)
+    else storage.removeItem(TOKEN_KEY)
   } catch {
     // 存储不可用或已满时保持内存态即可
   }
 }
 
-export function loadSession(storage: Storage = defaultStorage()): StoredSession | null {
-  let raw: string | null
+export function clearToken(storage: Storage = defaultStorage()): void {
   try {
-    raw = storage.getItem(SESSION_KEY)
-  } catch {
-    return null
-  }
-  if (!raw) return null
-  try {
-    const parsed = JSON.parse(raw) as Partial<SessionEnvelope>
-    if (parsed.version !== SESSION_VERSION) return null
-    if (typeof parsed.passphrase !== 'string' || parsed.passphrase.length === 0) return null
-    if (typeof parsed.token !== 'string') return null
-    return { passphrase: parsed.passphrase, token: parsed.token }
-  } catch {
-    return null
-  }
-}
-
-export function clearSession(storage: Storage = defaultStorage()): void {
-  try {
-    storage.removeItem(SESSION_KEY)
+    storage.removeItem(TOKEN_KEY)
   } catch {
     // 存储被禁用时无需处理
   }

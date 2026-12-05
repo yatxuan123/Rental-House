@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { RentalData } from '../types'
 import { loadDemoSnapshot } from '../lib/demo'
-import { buildSavePayload } from '../lib/drafts'
-
-function data(version: number): RentalData {
-  return {
-    version,
-    updatedAt: '',
-    meta: { target: '', budgetMax: 3000, occupants: '', commuteLimitMinutes: 55, commuteNote: '' },
-    requirements: [],
-    listings: [],
-  }
-}
 
 describe('loadDemoSnapshot', () => {
   it('HTTP 500 时抛出可展示错误', async () => {
@@ -26,14 +14,5 @@ describe('loadDemoSnapshot', () => {
     const fetchImpl = (async () => new Response(body, { status: 200 })) as unknown as typeof fetch
     const result = await loadDemoSnapshot(fetchImpl, '/data/demo.json')
     expect(result.version).toBe(1)
-  })
-})
-
-describe('buildSavePayload', () => {
-  it('草稿带上远端 sha 与版本', () => {
-    const payload = buildSavePayload(data(7), 'sha-9')
-    expect(payload.sourceSha).toBe('sha-9')
-    expect(payload.sourceVersion).toBe(7)
-    expect(payload.data.version).toBe(7)
   })
 })

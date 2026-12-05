@@ -1,14 +1,12 @@
 import { useRoute } from './lib/router'
 import { useStore } from './state/store'
-import { LockBar } from './components/LockBar'
+import { SyncBar } from './components/SyncBar'
 import { ListingsPage } from './pages/ListingsPage'
 import { RequirementsPage } from './pages/RequirementsPage'
 
 export default function App() {
   const [route] = useRoute()
-  const { demo, demoError, lock, sessionId, retryDemo } = useStore()
-  const data = lock.data ?? demo
-  const isDemo = lock.data === null
+  const { data, loading, error, retry } = useStore()
 
   return (
     <div className="app">
@@ -35,34 +33,29 @@ export default function App() {
         </nav>
       </header>
 
-      <LockBar />
-
-      {isDemo && (
-        <p className="mode-banner" role="note">
-          当前显示模拟数据，未包含任何真实房源
-        </p>
-      )}
+      <SyncBar />
 
       <main className="main">
-        {!data && !demoError && <p className="loading">正在读取模拟数据…</p>}
-        {!data && demoError && (
+        {!data && loading && <p className="loading">正在读取房源数据…</p>}
+        {!data && !loading && (
           <div className="load-error">
-            <h2>模拟数据读取失败</h2>
-            <p>{demoError}</p>
-            <button type="button" className="button primary" onClick={retryDemo}>
+            <h2>房源数据读取失败</h2>
+            <p>{error}</p>
+            <button type="button" className="button primary" onClick={retry}>
               重试
             </button>
           </div>
         )}
-        {data && route === 'listings' && <ListingsPage key={`listings-${sessionId}`} />}
-        {data && route === 'requirements' && <RequirementsPage key={`requirements-${sessionId}`} />}
+        {data && route === 'listings' && <ListingsPage />}
+        {data && route === 'requirements' && <RequirementsPage />}
       </main>
 
       <footer className="site-foot">
         <p>
-          解锁前只展示 <code>data/demo.json</code> 的模拟数据；真实数据以加密文件存放在仓库，需口令在本地解密。
+          真实房源直接存放在公开仓库的 <code>data/rental.json</code>，页面启动时读取；编辑后需配置 GitHub
+          Token 才能保存。
         </p>
-        <p>房源来自公开平台挂牌信息，价格与状态可能变动，签约前请以现场为准；通勤时间为估算，未实地实测。</p>
+        <p>房源来自公开平台挂牌与小红书笔记，价格与状态可能变动，签约前请以现场为准；通勤时间为估算，未实地实测。</p>
       </footer>
     </div>
   )
